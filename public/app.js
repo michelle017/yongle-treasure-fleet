@@ -1,3 +1,4 @@
+import { bulletins, edictProgress, edictTask } from './bulletins.js';
 import { campaign, fixedOrder, INVITATION_REGIONS, INVITATION_ROUNDS, invitationValue, MISSIONS, missionDone, MISSION_POINTS, relation } from './campaign.js';
 import { EXCHANGE_REPLIES } from './exchange.js';
 import { LEADERS, ROLE_RULES, council, signed, allies, requirement, award, returnsGold } from './leaders.js';
@@ -66,22 +67,103 @@ function notice(message) {
   toastTimer = setTimeout(() => { toastBox.textContent = ''; }, 4000);
 }
 
-function courtNotice(before, after) {
-  if (!before?.court || !after?.court || after.result) return;
-  if (before.court.current !== after.court.current) {
-    const passed = after.court.verdicts.at(-1).seals;
-    notice(`永乐帝${passed ? '赐御印一枚' : '改颁诏令'} · 新诏「${EDICTS[after.court.current].name}」`);
-  } else if (council(after) && after.players.some((p,i) => p.reported && !before.players[i]?.reported)) {
-    notice('永乐帝已收奏报 · 本船声望 +4');
-  } else if (!before.court.report && after.court.report) {
-    notice('永乐帝已收奏报 · 呈交者声望 +3');
-  } else if (active(before).id !== active(after).id &&
-    after.players[before.turn]?.discoveries.length > active(before).discoveries.length) {
-    notice('已解锁永乐纪事 · 在菜单「船队」中查阅');
-  } else if (after.players.some((p, i) => p.relief && !before.players[i]?.relief)) {
-    notice('永乐帝准奏 · 获得 3 补给，本次不耗行动点，个人总分 −2');
+// The digest belongs to this browser session. Never write reads to a shared game.
+const newsBanner = document.querySelector('#news-banner');
+let news = [];
+let preview = [];
+let newsTimer;
+// Keep acknowledgements per captain, apart from the shared news list.
+const openedLetters = new Set();
+function letterPending(game) {
+  return campaign(game) && !game.result && !openedLetters.has(myShip(game).id);
+}
+
+function updateLetterBadge() {
+  const button = screen.querySelector('.mission-button');
+  if (!button) return;
+  const pending = letterPending(gameNow());
+  button.classList.toggle('has-update',pending);
+  button.setAttribute('aria-label',pending ? '密封使命，密函待阅' : '密封使命，查看密函');
+  button.title = pending ? '密函待阅，点击查看密封使命' : '查看密封使命';
+}
+
+function clearPreview() {
+  clearTimeout(newsTimer);
+  newsBanner.replaceChildren();
+  preview = [];
+}
+
+function collectNews(before, game, viewer = null) {
+  // Preserve a decree that arrives while reading a panel or waiting for a turn animation.
+  const deferred = before && !newsBanner.childElementCount
+    ? preview.filter(item => item.decree && !item.read && item.round===game?.round) : [];
+  clearPreview();
+  if (!before || !game) news = [];
+  if (!game) return;
+  const changes = bulletins(before,game,viewer);
+  if (viewer !== null && changes.some(item=>item.target==='mission')) openedLetters.delete(viewer);
+  news = [...changes,...news];
+  preview = [...changes.filter(item => item.priority), ...deferred].sort((a,b)=>b.priority-a.priority);
+}
+
+function newsBadges() {
+  const unread = news.filter(item=>!item.read);
+  const button = screen.querySelector('.news-button');
+  if (!button) return;
+  button.querySelector('b').textContent = unread.length || '';
+  button.setAttribute('aria-label', '航海快报' + (unread.length ? `，${unread.length} 条未读` : ''));
+  for (const el of document.querySelectorAll('.court-chip,.invite-tile,.voyage-status,.pending-trade,.game-menu [data-modal]')) {
+    el.classList.toggle('has-update', unread.some(item=>item.target===el.dataset.modal));
   }
 }
+
+function readNews(panel) {
+  for (const item of news) {
+    if (panel==='news' || panel===item.target) item.read = true;
+  }
+  newsBadges();
+}
+
+function showPreview() {
+  const game = gameNow();
+  if (!game || game.result || !preview.length) return clearPreview();
+  if (document.hidden || modal.open || portOpen || fullChart || pendingTurn || turnNotice.childElementCount || table?.inMotion()) {
+    newsBanner.replaceChildren();
+    clearTimeout(newsTimer);
+    return;
+  }
+  if (newsBanner.childElementCount) return;
+  const current = preview.find(item=>!item.read);
+  if (!current) return clearPreview();
+  const others = preview.filter(item=>!item.read && item!==current);
+  newsBanner.innerHTML = `<div class="news-scroll">
+    <button type="button" class="news-main" data-news-open="${current.target}">
+      ${renderAsset(current.art)}<span><strong>${escape(current.title)}</strong><small>${escape(current.detail)}</small></span>
+    </button>
+    <button type="button" class="news-close" data-news-dismiss aria-label="收起快报">${icon('close')}</button>
+    ${others.length ? `<button class="news-more" type="button" data-news-open="news"><span>${escape(others.slice(0,2).map(item=>item.title).join('　·　'))}</span><b>全部快报 ${icon('arrow')}</b></button>` : ''}
+  </div>`;
+  paintIcons(newsBanner);
+  newsTimer = setTimeout(clearPreview, others.length ? 9000 : 7000);
+}
+
+function newsPanel(game) {
+  const rows = news.map(item=>`<li><button type="button" data-news-open="${item.target}">
+    ${renderAsset(item.art)}
+    <span><small>第 ${item.round} 轮${item.read ? '' : ' · 新'}</small><strong>${escape(item.title)}</strong>
+      <span>${escape(item.detail)}</span></span>${icon('arrow')}
+    </button></li>`).join('');
+  return dispatch('news-book','航海快报',`${icon('letter')}本次航程 · ${news.length} 条`,'treasure-ship',`
+    <ol class="news-list" aria-label="由新到旧的航海快报">${rows || '<li>暂无新动态</li>'}</ol>
+    <div class="modal-buttons"><button type="button" class="utility" data-modal="log">${icon('book')}航海日志</button></div>`);
+}
+
+newsBanner.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.newsOpen) openModal(button.dataset.newsOpen);
+  else clearPreview();
+});
 
 function sessionFor(code) {
   try { return localStorage.getItem('seven-seas:' + code) ?? ''; }
@@ -617,9 +699,11 @@ function edictButton(game) {
   if (!court) return '';
   const edict = EDICTS[court.current];
   const ready = progress(game).every(t => t.count >= t.goal);
-  return `<button class="court-chip" data-modal="court" type="button">
-    ${renderAsset('emperor')}<span><small>大明 · 永乐帝</small>
-    <strong>${edict.name} <b>${game.result ? '已批复' : ready ? '待批复' : '第' + edict.due + '轮末'}</b></strong></span>
+  const deadline = game.result ? '已批复' : ready ? '待批复' : game.round===edict.due ? '本轮截止' : '第' + edict.due + '轮末';
+  return `<button class="court-chip${!ready && game.round===edict.due && !game.result ? ' due' : ''}" data-modal="court" type="button"
+      title="永乐帝诏令 · ${escape(edictTask(game))}">
+    ${renderAsset('emperor')}<span><strong>${edict.name} <b>${deadline}</b></strong>
+    <small>${edictProgress(game)}</small></span>
   </button>`;
 }
 
@@ -647,11 +731,7 @@ function courtPanel(game) {
   const ready = goals.every(t => t.count >= t.goal);
   const seal = `<span class="imperial-count">${icon('seal')}御印 <b>${sealCount(court)}</b> / 2</span>`;
   const stage = game.result ? '已批复' : ready ? '待批复' : '第 ' + edict.due + ' 轮末批复';
-  const task = v3 && edict.stage === 3 ? [
-    `至少 ${goals[0].goal} 支船队在${PORTS[homePort(game)].name}复命，每船限一次。`,
-    edict.map ? '复命前须亲自探索两个外港。' : '',
-    edict.goods ? '须交出一件香料、宝石、瓷器、珍珠或乳香。' : ''
-  ].join('') : edict.task;
+  const task = edictTask(game);
   const requirements = goals.map(({label, count, goal}, i) => {
     const model = i ? 'build' : edict.stage === 3 ? homePort(game) : court.current === 'survey' ? 'explore' : 'diplomacy';
     return `<div class="writ-goal${count >= goal ? ' met' : ''}">${renderAsset(model)}
@@ -731,7 +811,7 @@ function ruleBook(game) {
       ${guide(departure ? DEPARTURE_PORT : 'melaka','共同使命 · 须全部达成',`${court ? '获得至少 2 枚永乐帝御印。' : '外交印章至少比玩家数多 1 枚，官厂建设次数至少等于玩家数。'}${v3 ? '2、3、4、5 人局分别须缔约 4、5、5、6 个不同港口，含古里或更西至少一港。至少半数船队复命。' : '至少在 3 个港口完成外交。'}第 8 轮末须有超过半数的船队返回${home}。`)}
       ${guide('junk-0','个人胜负','共同使命失败，全员落败。成功后，已返航者中积分最高的船队获胜。' + (fixed ? '同分依次比较独家缔约港数、线索数、剩余金币原数，多者胜。独家指仅本船缔约。三项都相同才共享胜利。' : v3 ? '同分比较独家缔约港数，即只有本船缔约的港口数。仍同分则共享胜利。' : '同分按入席顺序决定。'))}
       ${guide('sell','积分换算','每点声望得 1 分。每 3 金币折 1 分，最多 6 分。至少 3 条线索加 4 分。' + (court ? '曾请调官粮扣 2 分。' : ''))}
-      ${newer ? guide('diplomacy','密封使命 · 额外 6 分',`每船抽一张。完成使命且终局返回${home}，另得 6 分。联机时只能查看自己的使命，终局公开。`) : ''}
+      ${newer ? guide('diplomacy','密封使命 · 额外 6 分',`点棋盘右上角「密函」私下拆阅。完成使命且终局返回${home}，另得 6 分。联机时只能查看自己的使命，终局公开。`) : ''}
       ${link('voyage','查看本局目标')}`]
   ];
   const index = chapters.map(([symbol, title], i) => `<button class="utility" type="button" data-chapter="${i}" aria-controls="chapter-${i}" aria-pressed="${i===0}">${icon(symbol)}${title}</button>`).join('');
@@ -760,8 +840,9 @@ function fleetDock(game) {
 function boardOverlay(game) {
   return `${statusPanel(game)}${edictButton(game)}
     <div class="map-controls">
-      ${game.offer ? '<button class="hud-button pending-trade" type="button" data-modal="trade">待处理交易</button>' : ''}
-      <button class="hud-button" type="button" data-overview aria-pressed="${fullChart}">${icon('compass')}${fullChart ? '返回船队' : '纵览海图'}</button>
+      <button class="hud-button news-button" type="button" data-modal="news" title="航海快报" aria-label="航海快报">${icon('book')}<span>快报</span><b></b></button>
+      ${game.offer ? `<button class="hud-button pending-trade" type="button" data-modal="trade" aria-label="待处理交易">${icon('exchange')}<span>待处理交易</span></button>` : ''}
+      ${campaign(game) ? `<button class="hud-button mission-button" type="button" data-modal="mission">${icon('letter')}<span>密函</span></button>` : ''}
     </div>
     ${showGuide && !active(game).returned && ourTurn(game) && !portOpen && !fullChart ? `<div class="first-step">
       <small>${game.court ? '郑和使团 · ' : ''}从${PORTS[active(game).port].name}出发</small><p>${active(game).port === DEPARTURE_PORT ? '前往马六甲用 1 行动点和 1 补给。首航后还可行动 2 次。' : game.court?.current === 'base' ? '点马六甲，选「出使」外交或「船务」建官厂。' : '点当前港口开始行动，或点金色航线旁的港口启航。'}</p>
@@ -898,7 +979,6 @@ function paintBoard(game) {
       }
     }
     chart.dataset.view = '2d';
-    screen.querySelector('[data-overview]').hidden = true;
   }
   renderLocations = Object.fromEntries(game.players.map((member) => [member.id, member.port]));
 }
@@ -909,12 +989,13 @@ function render() {
     ? focused.dataset.port ? `[data-port="${focused.dataset.port}"]`
       : focused.dataset.portTab ? `[data-port-tab="${focused.dataset.portTab}"]`
       : focused.dataset.action ? `[data-action="${focused.dataset.action}"]`
-      : ['overview', 'port-toggle'].map((key) => `[data-${key}]`).find((query) => focused.matches(query))
-        ?? (focused.dataset.sale !== undefined ? `[data-sale="${focused.dataset.sale}"]` : '')
+      : focused.hasAttribute('data-port-toggle') ? '[data-port-toggle]'
+      : focused.dataset.sale !== undefined ? `[data-sale="${focused.dataset.sale}"]` : ''
     : '';
   const game = gameNow();
   document.body.classList.toggle('playing', !!game);
   if (!game) {
+    if (modal.open && showing === 'mission') modal.close();
     table?.reset();
     screen.innerHTML = waitingRoom();
   } else {
@@ -939,12 +1020,12 @@ function render() {
       openModal('mission', modal.querySelector('.letter-open') ? 'open' : 'seal');
     }
     if (modal.open && ['court', 'voyage', 'leaders', 'invitations'].includes(showing)) openModal(showing);
-    if (modal.open && showing === 'trade' && !modal.querySelector('#trade-form')) {
+    if (modal.open && showing === 'trade' && (game.offer || !modal.querySelector('#trade-form'))) {
       const resolved = !game.offer && modal.querySelector('.trade-sides');
       const result = resolved && game.log.find(entry => entry.title === '船队交换');
       if (result) {
         modal.close();
-        notice(result.detail);
+        if (!campaign(game) || game.result) notice(result.detail);
       } else openModal('trade');
     }
     if (modal.open && showing === 'log') {
@@ -953,6 +1034,14 @@ function render() {
     }
   }
   paintIcons(screen);
+  newsBadges();
+  updateLetterBadge();
+  if (modal.open && showing === 'news' && news.some(item=>!item.read)) openModal('news');
+  if (portOpen || fullChart) {
+    clearTimeout(newsTimer);
+    newsBanner.replaceChildren();
+  }
+  else if (preview.length && !newsBanner.childElementCount) queueMicrotask(showPreview);
   if (focusQuery) screen.querySelector(focusQuery)?.focus({ preventScroll: true });
   maybeShowResult();
 }
@@ -978,7 +1067,7 @@ function introduction(game) {
   const departure = hasDeparture(game);
   const steps = [
     [departure ? 'liujiagang' : 'melaka', departure ? '从刘家港启航' : '在马六甲集结',
-      departure ? '点「启航」前往马六甲，花 1 行动点和 1 补给。还剩 2 点可用。' : '点港口做生意、出使或补给，也可以驶向相邻港口。'],
+      departure ? '先私下查看右上角「密函」。点「启航」前往马六甲，花 1 行动点和 1 补给。' : '点港口做生意、出使或补给，也可以驶向相邻港口。'],
     ['sell', '每回合有 3 个行动点', fixedOrder(game) ? '每轮固定从一号开始。点「港口行动」买卖或出使，用完 3 点换人。' : '点「港口行动」买卖或出使。航行和港口行动通常各花 1 点，用完换人。'],
     ['explore', '合作完成目标，记得返航', `点顶部轮次查看全队目标。第 8 轮结束前返回${PORTS[homePort(game)].name}。返航和复命各需 1 点。`]
   ];
@@ -1073,10 +1162,11 @@ function revealTurn() {
     <div class="turn-copy"><small>第 ${game.round} 轮 · ${cue}</small>
       <strong>${escape(player.name)}</strong>
       <span>${ROLES[player.role].name} · ${PORTS[player.port].name}<span class="turn-ap">${game.ap} 行动点</span></span>
+      ${(mine || view==='local') && letterPending(game) ? '<span class="letter-cue">密函待阅 · 请私下拆阅</span>' : ''}
     </div>
     ${renderAsset('junk-' + player.role,'turn-ship')}
   </div>`;
-  turnTimer = setTimeout(clearTurnNotice, 2350);
+  turnTimer = setTimeout(() => { clearTurnNotice(); showPreview(); }, 2350);
 }
 
 function waitingRoom() {
@@ -1104,6 +1194,7 @@ function tieExplanation(game) {
 }
 
 function modalHTML(kind, tab, code) {
+  if (kind === 'news') return newsPanel(gameNow());
   if (kind === 'intro') return introduction(gameNow());
   if (kind === 'trade') return tradePanel(gameNow());
   if (kind === 'mission') return missionPanel(gameNow(), tab === 'open');
@@ -1115,15 +1206,17 @@ function modalHTML(kind, tab, code) {
       ${gameNow() ? `<li><button class="utility" data-modal="intro">${icon('compass')}新手指南</button></li>
         <li><button class="utility" data-modal="voyage">${icon('sail')}航程与使命</button></li>` : ''}
       <li class="rules-entry"><button type="button" class="utility" data-modal="help">${icon('book')}游戏规则${icon('arrow')}</button></li>
-      ${campaign(gameNow()) ? `<li><button class="utility" data-modal="mission">${icon('letter')}密封使命</button></li><li><button class="utility" data-modal="trade">${icon('exchange')}船队交换</button></li>` : ''}
+      ${gameNow() && table ? `<li><button type="button" class="utility" data-overview aria-pressed="${fullChart}">${icon('compass')}${fullChart ? '返回船队' : '纵览海图'}</button></li>
+        <li><button type="button" class="utility" data-camera>${icon('port')}${topDown ? '立体视角' : '俯视海图'}</button></li>` : ''}
+      ${gameNow() ? `<li><button type="button" class="utility" data-modal="news">${icon('book')}航海快报</button></li>
+        <li><button type="button" class="utility" data-modal="log">${icon('compass')}航海日志</button></li>
+        <li><button type="button" class="utility" data-modal="fleet-list">${icon('sail')}船队</button></li>` : ''}
+      ${campaign(gameNow()) ? `<li><button class="utility" data-modal="trade">${icon('exchange')}船队交换</button></li>` : ''}
       ${council(gameNow()) ? `<li><button type="button" class="utility" data-modal="leaders">${icon('port')}列国首领</button></li>` : ''}
       ${gameNow()?.court ? `<li><button type="button" class="utility" data-modal="court">${icon('seal')}永乐帝诏令</button></li>` : ''}
       <li><button type="button" class="utility" data-modal="lobby">${icon('players')}联机大厅</button></li>
-      ${gameNow() ? `<li><button type="button" class="utility" data-modal="fleet-list">${icon('sail')}船队</button></li>
-        <li><button type="button" class="utility" data-modal="log">${icon('book')}航海日志</button></li>` : ''}
       <li><a class="utility" href="/seven-seas-print-kit.pdf" target="_blank" rel="noopener">${icon('crate')}打印实物版</a></li>
-      ${gameNow() && table ? `<li><button type="button" class="utility" data-camera>${icon('compass')}${topDown ? '立体视角' : '俯视海图'}</button></li>` : ''}
-      ${view === 'local' ? `<li><button type="button" class="utility" data-modal="reset">${icon('reset')}重新开始</button></li>` : ''}
+      ${view === 'local' ? `<li class="reset-entry"><button type="button" class="utility" data-modal="reset">${icon('reset')}重新开始</button></li>` : ''}
     </ul>`;
   }
   if (kind === 'voyage') return voyagePanel(gameNow());
@@ -1175,7 +1268,15 @@ function openModal(kind, tab = 'create', code = '') {
   closeMiniature?.();
   closeMiniature = undefined;
   showing = kind;
+  clearTimeout(newsTimer);
+  newsBanner.replaceChildren();
   modalContent.innerHTML = `<button class="modal-close utility" type="button" data-close aria-label="关闭">${icon('close')}</button>${modalHTML(kind, tab, code)}`;
+  if (kind === 'mission' && tab === 'open') {
+    openedLetters.add(myShip(gameNow()).id);
+    turnNotice.querySelector('.letter-cue')?.remove();
+    updateLetterBadge();
+  }
+  if (kind !== 'mission' || tab === 'open') readNews(kind);
   paintIcons(modal);
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
@@ -1221,17 +1322,19 @@ function updateRoom(updated, force = false) {
     portTab = 'market';
     if (!before) showGuide = true;
   }
-  if (!force) courtNotice(room?.game, updated.game);
+  if (force || !previous) fullChart = false;
+  if (force || updated.revision !== room?.revision) {
+    collectNews(force ? null : previous, updated.game, updated.viewerId);
+  }
   const refreshDetail = modal.open && showing === 'fleet' && updated.revision !== room?.revision;
-  const newOffer = updated.game?.offer && !room?.game?.offer && updated.game.offer.to === updated.viewerId;
   room = updated;
   if (refreshDetail) refreshFleet(updated.game);
-  if (newOffer) notice('同港船队发来交易提议');
   network = true;
   render();
   showActionCost(force ? null : previous, updated.game);
   announceTurn(force ? null : previous, updated.game);
   if (force || !previous) introduceGame();
+  showPreview();
 }
 
 function enterRoom(data, credential) {
@@ -1311,7 +1414,7 @@ async function act(action) {
     const before = active(local);
     const responding = EXCHANGE_REPLIES.includes(type) && type !== 'cancel-offer';
     local = applyAction(local, responding ? game.offer?.to : before.id, action);
-    courtNotice(game, local);
+    collectNews(game, local);
     const after = active(local);
     if (type !== 'resupply' && type !== 'explore') portOpen = false;
     if (after.id !== before.id || after.port !== before.port) {
@@ -1323,6 +1426,7 @@ async function act(action) {
     render();
     showActionCost(game, local);
     announceTurn(game, local);
+    showPreview();
   } catch (error) {
     showError(error.message);
   }
@@ -1355,7 +1459,9 @@ function clicks(event) {
   const button = event.target.closest('button');
   if (!button || button.disabled) return;
   const { port, action, modal: kind, tab, roomCommand: command } = button.dataset;
-  if (button.dataset.chapter !== undefined) {
+  if (button.dataset.newsOpen) {
+    openModal(button.dataset.newsOpen);
+  } else if (button.dataset.chapter !== undefined) {
     const rules = modal.querySelector('.rules');
     for (const tab of modal.querySelectorAll('[data-chapter]')) tab.setAttribute('aria-pressed', tab === button);
     for (const page of rules.children) page.hidden = page.id !== button.getAttribute('aria-controls');
@@ -1400,6 +1506,9 @@ function clicks(event) {
     render();
   } else if (button.hasAttribute('data-overview')) {
     fullChart = !fullChart;
+    portOpen = false;
+    selected = active(gameNow()).port;
+    modal.close();
     render();
   } else if (button.dataset.player) {
     inspectedPlayer = button.dataset.player;
@@ -1426,6 +1535,8 @@ function clicks(event) {
   } else if (button.hasAttribute('data-local')) {
     sessionCounter++;
     view = 'local';
+    fullChart = false;
+    collectNews(null,local);
     clearTurnNotice();
     clearActionNotice();
     setUrl('');
@@ -1444,7 +1555,7 @@ screen.addEventListener('pawnselect', (event) => {
   inspectedPlayer = event.detail.id;
   openModal('fleet');
 });
-screen.addEventListener('motionidle', maybeShowResult);
+screen.addEventListener('motionidle', () => { maybeShowResult(); showPreview(); });
 modal.addEventListener('click', clicks);
 function resealMission() {
   if (modal.open && showing === 'mission' && modal.querySelector('.letter-open')) openModal('mission');
@@ -1454,6 +1565,7 @@ window.addEventListener('pagehide', resealMission);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) resealMission();
   else revealTurn();
+  showPreview();
 });
 modal.addEventListener('close', () => {
   if (modal.open) return;
@@ -1462,6 +1574,7 @@ modal.addEventListener('close', () => {
   closeMiniature = undefined;
   showing = '';
   revealTurn();
+  showPreview();
 });
 modal.addEventListener('change', event => {
   if (event.target.matches('#trade-form [name="to"]')) {
@@ -1504,7 +1617,9 @@ modal.addEventListener('submit', async (event) => {
   if (form.id === 'setup-form') {
     clearTurnNotice();
     clearActionNotice();
+    openedLetters.clear();
     local = makeLocal(Number(data.get('count')));
+    collectNews(null,local);
     selectedSale = '';
     selected = active(local).port;
     portOpen = false;
@@ -1560,6 +1675,7 @@ screen.addEventListener('mapdismiss', () => {
 });
 
 paintIcons(document);
+collectNews(null,local);
 render();
 setInterval(poll, 1500);
 if (routeCode) {
@@ -1578,4 +1694,5 @@ if (routeCode) {
   }
 } else {
   introduceGame();
+  showPreview();
 }
