@@ -421,7 +421,9 @@ export function applyAction(state, playerId, action) {
       const summary = side => [side.gold && side.gold+' 金', side.supplies && side.supplies+' 补给',
         side.amount && GOODS[side.good]+' ×'+side.amount, side.promise && '承诺与'+PORTS[side.promise].name+'缔约']
         .filter(Boolean).join('、') || '无';
-      const detail = `${trade.sender.name}给出${summary(trade.give)}，${trade.recipient.name}给出${summary(trade.take)}。`;
+      const detail = game.version >= 10
+        ? `达成交易。${trade.sender.name}给出${summary(trade.give)}，${trade.recipient.name}给出${summary(trade.take)}。`
+        : `${trade.sender.name}与${trade.recipient.name}达成交易。`;
       if (exchangeCost(game,trade)) spendActionPoint(game, '船队交换', detail, 'crate');
       else appendLog(game, '船队交换', detail+'互换不耗行动点。', 'crate');
     } else {
