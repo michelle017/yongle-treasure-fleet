@@ -650,6 +650,8 @@ export function mountMiniature(container,role) {
   catch { return () => {}; }
   configure(renderer,false);
   let frame=0,disposed=false,model,ship,drag,width=0,height=0;
+  let previewMotion = !reducedMotion.matches;
+  const opened = performance.now();
   const scene=new THREE.Scene();
   storyLights(scene,false);
   const camera=new THREE.OrthographicCamera(-1.4,1.4,1.6,-1.6,.1,25);
@@ -675,10 +677,11 @@ export function mountMiniature(container,role) {
       camera.left=-camera.right;
       camera.updateProjectionMatrix();
     }
-    if (!drag && !reducedMotion.matches) model.rotation.y+=.005;
+    // Keep the faces and sail emblems in view until the player chooses an angle.
+    if (previewMotion) model.rotation.y=.24 + .24*Math.sin((performance.now()-opened)/1750);
     ship.rotation.y=model.rotation.y;
     renderer.render(scene,camera);
-    if (!reducedMotion.matches) schedule();
+    if (previewMotion) schedule();
   }
   const resize=new ResizeObserver(schedule);
   resize.observe(container);
@@ -694,6 +697,7 @@ export function mountMiniature(container,role) {
     container.append(canvas);
     container.dataset.ready='true';
     canvas.addEventListener('pointerdown',(event)=>{
+      previewMotion=false;
       drag={x:event.clientX,y:model.rotation.y};
       canvas.setPointerCapture(event.pointerId);
     });

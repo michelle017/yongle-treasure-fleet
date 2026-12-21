@@ -55,7 +55,126 @@ function engraveIcon(holder, path) {
   holder.append(canvas);
 }
 
+// Painted pieces share a 64-unit square so each occupies one cargo slot.
+function paintPiece(canvas) {
+  canvas.width = canvas.height = 192;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(3, 3);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  function paint(shape, fill, edge = '#562d19', width = 1.3) {
+    const path = new Path2D(shape);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill(path);
+    }
+    if (edge) {
+      ctx.strokeStyle = edge;
+      ctx.lineWidth = width;
+      ctx.stroke(path);
+    }
+  }
+  function glaze(colors, top=6, bottom=59) {
+    const shade = ctx.createLinearGradient(0,top,0,bottom);
+    colors.forEach((color,i) => shade.addColorStop(i / (colors.length-1), color));
+    return shade;
+  }
+  const gold = glaze(['#fff1a3','#ecb344','#a35115','#e4a247']);
+  const ivory = glaze(['#fffbea','#fff8dc','#d3b382']);
+  const good = canvas.dataset.good;
+  switch (good) {
+    case 'gold':
+      for (const [x,y] of [[23,42],[23,35],[23,28],[23,21],[42,50],[42,43]]) {
+        ctx.save();
+        ctx.translate(x,y);
+        paint('M-19 0H19V5A19 9 0 0 1 -19 5Z',glaze(['#f9a62a','#a65314'],0,12));
+        paint('M-19 0A19 10 0 1 1 19 0A19 10 0 1 1 -19 0',glaze(['#fff0a2','#f8b02b'],-9,9));
+        paint('M-15 0A15 7 0 1 1 15 0A15 7 0 1 1 -15 0',null,'#b4731e');
+        paint('M-6 0L-1 -3L6 0L1 3Z','#72380d');
+        ctx.restore();
+      }
+      break;
+    case 'silk': {
+      ctx.translate(32,32);
+      ctx.rotate(-.46);
+      paint('M-21 -3H22Q17 7 25 19H-18Q-26 11 -21 -3Z',glaze(['#861025','#ce2133','#fa5a3d'],-2,19));
+      paint('M-19 15H22M-21 11H20', null, '#ffda75',1.5);
+      paint('M-20 -17H19C29 -17 29 4 19 4H-20Z',glaze(['#851524','#fe7156','#d21f23','#710e22'],-17,4));
+      paint('M-20 -17C-30 -17 -30 4 -20 4S-10 -17 -20 -17','#ffe5ae');
+      paint('M-20 0C-26 0 -25 -13 -20 -13S-16 -3 -19 -3L-21 -6',null,'#a8201d',2);
+      paint('M-11 -13H18',null,'#ffae6b');
+      paint('M-5 -17H5Q12 -6 5 4H-5Q2 -6 -5 -17',glaze(['#ffd170','#fff7c2','#d08c27','#92511b'],-17,4));
+      paint('M13 -16Q20 -6 13 3M17 -16Q24 -6 17 3',null,'#ffcf70',1.6);
+      break;
+    }
+    case 'agar': {
+      ctx.translate(32,32);
+      ctx.rotate(-.42);
+      for (const y of [12,0,-12]) {
+        ctx.save();
+        ctx.translate(0,y);
+        const bark = glaze(['#ab6941','#734125','#411f18'],-7,7);
+        paint('M-21 -8H21C27 -8 27 8 21 8H-21Z', bark);
+        paint('M-21 -8C-29 -8 -29 8 -21 8S-13 -8 -21 -8','#c98952');
+        paint('M-21 4C-25 4 -24 -5 -21 -5S-18 2 -20 2L-21 0',null,'#64391f',1.7);
+        paint('M-14 -5H19',null,'#c48851');
+        paint('M-5 -8H4Q8 0 4 8H-5Q-1 0 -5 -8',glaze(['#ffd170','#fff7c2','#d08c27','#92511b'],-8,8));
+        ctx.restore();
+      }
+      break;
+    }
+    case 'tin':
+      for (const [x,y] of [[3,33],[30,33],[16,16]]) {
+        ctx.save();
+        ctx.translate(x,y);
+        paint('M0 7L7 0H26L30 12L23 20H-2Z',glaze(['#e6f8fc','#83969e','#475769'],0,20),'#424c5a');
+        paint('M0 7L7 0H26L20 7Z','#f1faf9','#6b7a7a');
+        paint('M20 7L26 0L30 12L23 20Z','#697684','#47525d');
+        ctx.restore();
+      }
+      break;
+    case 'porcelain':
+      paint('M22 6H42Q37 18 43 23C63 37 50 48 43 54L44 58H20L21 54C14 48 1 37 21 23Q27 18 22 6Z',ivory,'#224271');
+      paint('M22 8H42M23 20H41M20 55H44M13 33Q32 39 51 33M14 44Q32 50 50 44',null,'#225392',3);
+      paint('M23 39Q32 52 41 39Q32 45 32 36Q32 45 23 39','#1f599c',null);
+      break;
+    case 'gem':
+      paint('M4 24L17 10H47L60 24L32 56Z',glaze(['#ff9ca4','#f22e44','#770825']),'#71142a');
+      paint('M4 24H60M17 10L21 24L32 56L43 24L47 10M21 24L32 10L43 24',null,'#ffe5b6',1.6);
+      paint('M21 24L32 56L43 24','#ba0035',null);
+      break;
+    case 'pearl': {
+      paint('M32 58C-6 46 1 14 15 18C16 7 26 6 32 13C38 6 48 7 49 18C63 14 70 46 32 58Z',ivory);
+      paint('M15 18L32 54L49 18M32 13V36',null,'#bd8a5b',2);
+      const pearl = ctx.createRadialGradient(25,26,1,32,34,16);
+      ['white','#f5faf7','#c6d4ea','#756785'].forEach((color,i)=>pearl.addColorStop(i/3,color));
+      paint('M48 34A16 16 0 1 1 16 34A16 16 0 1 1 48 34',pearl,'#88777a');
+      break;
+    }
+    case 'spice':
+    case 'frankincense':
+      for (const [x,y] of [[23,22],[39,18],[50,28],[12,31],[32,28],[24,35],[43,35]]) {
+        ctx.save();
+        ctx.translate(x,y);
+        paint('M-9 -3L-4 -9L6 -8L10 2L2 9L-8 6Z', good==='spice' ? '#be421b' : '#ffcf69');
+        paint('M-5 -3L0 -6',null,'#fff0a8',2);
+        ctx.restore();
+      }
+      paint('M4 32Q32 39 60 32Q56 53 41 54V58H23V54Q8 53 4 32Z',gold);
+      paint('M7 37Q32 44 57 37M13 45Q32 51 51 45',null,'#7d341e',2);
+      break;
+    case 'fame':
+      paint('M19 32L10 60L24 55L31 62L40 33M42 32L55 59L41 55L35 62L27 34','#ac3522');
+      paint('M54 26A22 22 0 1 1 10 26A22 22 0 1 1 54 26',gold);
+      paint('M49 26A17 17 0 1 1 15 26A17 17 0 1 1 49 26','#9b4517','#ffdf89',2);
+      paint('M32 11L36 21L47 22L39 29L41 40L32 34L23 40L25 29L17 22L28 21Z',gold,'#ffed9d');
+      break;
+  }
+}
+
+
 export function paintIcons(root) {
+  root.querySelectorAll('canvas[data-good]').forEach(paintPiece);
   for (const holder of root.querySelectorAll('[data-icon]:empty')) {
     const path = ENGRAVINGS[holder.dataset.icon];
     if (path) {
