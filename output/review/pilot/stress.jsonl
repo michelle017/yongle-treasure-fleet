@@ -1,0 +1,16 @@
+{"n":2,"route":"convoy","runs":600,"count":0,"returned":0,"mean":32.505,"share":null}
+{"n":2,"route":"mixed","runs":600,"count":545,"returned":594,"mean":33,"share":0.9321100917431193}
+{"n":2,"route":"quick","runs":600,"count":429,"returned":548,"mean":26.83,"share":0.21678321678321677}
+{"n":2,"route":"idle","runs":600,"count":248,"returned":600,"mean":10.951666666666666,"share":0}
+{"n":3,"route":"convoy","runs":600,"count":201,"returned":0,"mean":32.406666666666666,"share":0}
+{"n":3,"route":"mixed","runs":600,"count":450,"returned":596,"mean":33.1,"share":0.9555555555555556}
+{"n":3,"route":"quick","runs":600,"count":336,"returned":553,"mean":26.915,"share":0.11855158730158731}
+{"n":3,"route":"idle","runs":600,"count":109,"returned":600,"mean":11.046666666666667,"share":0}
+{"n":4,"route":"convoy","runs":600,"count":355,"returned":0,"mean":32.415,"share":0}
+{"n":4,"route":"mixed","runs":600,"count":532,"returned":595,"mean":33.06333333333333,"share":0.8920739348370929}
+{"n":4,"route":"quick","runs":600,"count":452,"returned":567,"mean":26.93,"share":0.0676622418879056}
+{"n":4,"route":"idle","runs":600,"count":322,"returned":600,"mean":11.068333333333333,"share":0}
+{"n":5,"route":"convoy","runs":600,"count":273,"returned":0,"mean":32.40833333333333,"share":0}
+{"n":5,"route":"mixed","runs":600,"count":410,"returned":594,"mean":32.95166666666667,"share":0.8800813008130082}
+{"n":5,"route":"quick","runs":600,"count":326,"returned":553,"mean":26.86,"share":0.055725971370143144}
+{"n":5,"route":"idle","runs":600,"count":204,"returned":600,"mean":11.068333333333333,"share":0}

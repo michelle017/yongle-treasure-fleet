@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>七海风云 · 东段航路样张</title>
+<style>
+@page {size:A3 landscape;margin:0}
+:root {--paper:#f4ead2;--ink:#183f3b;--gold:#e3c684;--dark:#193d37;--vermilion:#a14630;
+  font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:#d5d5c5}
+* {box-sizing:border-box}
+body {margin:0;padding:0}
+.sheet {margin:8mm auto;width:420mm;height:297mm;background:var(--paper);padding:11mm 12mm 9mm;
+  overflow:hidden;break-after:page;position:relative}
+.sheet:last-child {break-after:auto}
+.head {display:flex;justify-content:space-between;align-items:center;height:22mm;border-bottom:.25mm solid #b09258;padding-bottom:3mm}
+.titles {display:flex;gap:4mm;align-items:center}
+.stamp {display:grid;place-items:center;border:.42mm solid #96462e;outline:.2mm solid #96462e;outline-offset:-1.1mm;
+  color:#96462e;width:12mm;height:12mm;font:700 14pt "Songti SC",serif}
+.title h1 {font:700 28pt/1.15 "Songti SC",serif;letter-spacing:.09em;margin:0}
+.title p {font:9pt/1.35 "PingFang SC",sans-serif;letter-spacing:.16em;margin:1.4mm 0 0;color:#816945}
+.edition {text-align:right;font-size:10pt;line-height:1.62}
+.edition strong {display:block;font:700 17pt "Songti SC",serif;color:#81402c}
+.chart {width:396mm;height:226mm;position:relative;margin-top:3mm;overflow:hidden;background:#2a6458;
+  outline:.3mm solid #9d814e}
+.terrain,.routes {width:100%;height:100%;position:absolute;inset:0}
+.terrain {object-fit:fill}
+.quiet-label {font:600 18pt "Songti SC",serif;letter-spacing:.32em;white-space:nowrap;position:absolute;margin:0;text-shadow:0 0 2mm #2f5347}
+.sea-name {color:#ead9a4;opacity:.79;left:258mm;top:139mm}
+.continent-name {color:#34493b;left:225mm;top:40mm;text-shadow:0 0 2.2mm #e2c084}
+.port {position:absolute;height:10mm;min-width:29mm;padding:1.2mm 3.6mm;display:flex;align-items:center;justify-content:center;gap:2mm;
+  color:#fff0cf;background:#1b453d;border:.32mm solid #e8ce8f;border-radius:2mm;white-space:nowrap;
+  font:700 16pt/1 "Songti SC",serif;box-shadow:0 .65mm 1mm #12373170}
+.port.start {background:#94442e}
+.port.hub {background:#ebd6a2;color:#412d1e;border-color:#755027}
+.tag {font:700 9pt/1 "PingFang SC",sans-serif;border-left:.23mm solid currentColor;padding-left:2mm}
+.westward {position:absolute;left:7mm;top:181mm;color:#ffebbc;background:#1c463ad9;padding:1mm 2mm;font-size:9pt}
+.moorings {position:absolute;left:14mm;top:80mm;width:113mm;height:70mm;padding:3mm 5mm 4mm;background:#f3e4bea8;
+  border:.43mm solid #e8d6a9;outline:.24mm solid #426348;outline-offset:-1.3mm;border-radius:2.5mm}
+.terminal-title {margin:0 0 1.8mm;font:700 15pt/1.3 "Songti SC",serif;letter-spacing:.08em;text-align:center;color:#21433a}
+.berths {display:grid;grid-template-columns:repeat(2,48mm);grid-auto-rows:26mm;gap:4mm 7mm}
+.berth {width:48mm;height:26mm;position:relative;display:grid;place-items:center;background:#f3e7c8e8;
+  border:.28mm dashed #527668;border-radius:1.4mm;color:#47756a;font:700 12pt "Songti SC",serif}
+.berth-piece {width:46mm;height:24mm;position:relative;z-index:1;isolation:isolate;border-radius:1.1mm}
+.berth-piece::before {content:"";display:block;position:absolute;inset:0;transform:translateY(.7mm);
+  box-shadow:0 .75mm 1.35mm #2a281f72;border-radius:1.1mm}
+.berth-piece img {position:absolute;width:49.4mm;height:34.1mm;left:-1.68mm;top:-9.08mm}
+.ship-id {position:absolute;right:2.3mm;bottom:1.25mm;border-radius:100%;background:#f5e1ae;color:#4a341d;width:4.4mm;height:4.4mm;
+  display:grid;place-items:center;font:700 9pt/1 "Songti SC",serif}
+.invite {position:absolute;left:139mm;top:110mm;width:33mm;height:22mm;border:.3mm solid #e9cd8a;outline:.22mm solid #e9cd8a;
+  outline-offset:-1.15mm;border-radius:1.6mm;background:#823e2f;color:#ffefc5;display:grid;place-content:center;text-align:center;gap:1mm}
+.invite-slot {background:#f4e6c8;color:#73523a;border:.3mm dashed #7e5341;outline:0}
+.invite small {font-size:8.5pt}
+.invite strong {font-family:"Songti SC",serif;font-size:15pt;line-height:1.1}
+.invite .reward {font-size:10pt}
+.badge-note {position:absolute;top:134mm;left:138mm;width:35mm;text-align:center;
+  padding:.6mm 0;background:#edddad;color:#52432a;font-size:8.6pt;border-radius:2mm}
+.windrose {position:absolute;right:10mm;top:81mm;width:21mm;height:24mm;color:#f7e5ae}
+.legend {display:grid;grid-template-columns:1fr auto;align-items:center;gap:4mm;margin-top:3mm;font-size:9pt}
+.legend strong {font-size:10pt;font-family:"Songti SC",serif}
+.legend-items {display:flex;align-items:center;gap:4.5mm;min-height:8mm}
+.key {display:flex;align-items:center;gap:1.4mm;white-space:nowrap}
+.sample-line {width:9mm;border-top:.6mm solid #376252}
+.sample-dash {border-top:.7mm dashed #994631}
+.mini-pin {height:3mm;width:3mm;border:.55mm solid #1d473d;border-radius:100%}
+.scale {text-align:center}
+.scale span {display:block;width:50mm;height:2.35mm;border:.24mm solid var(--ink);border-top:0;margin:0 auto .5mm}
+.foot {display:flex;justify-content:space-between;gap:4mm;border-top:.24mm solid #b8975d;padding-top:2mm;
+  margin-top:2mm;font-size:8.8pt}
+.foot p {margin:0}
+@media print {
+ body {background:none}
+ .sheet {margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<body>
+<main id="sample"></main>
+<script>
+const pieces = [['red','甲'],['jade','乙'],['blue','丙'],['amber','丁']];
+const ports = [
+  { name:'刘家港', tag:'启航', x:300, y:14, mark:'start', anchor:[329,33] },
+  { name:'占城', x:183, y:106, mark:'', anchor:[198,125] },
+  { name:'马六甲', tag:'官厂', x:113, y:164, mark:'hub', anchor:[115,185] },
+  { name:'苏门答腊', x:31, y:183, mark:'', anchor:[49,169] }
+];
+const print = occupied => `<section class="sheet ${occupied?'occupied':''}">
+  <header class="head">
+    <div class="titles"><span class="stamp">七海</span><div class="title"><h1>七海风云 <span style="font-size:16pt;color:#8f6a3d;letter-spacing:.14em">东段航路</span></h1>
+      <p>刘家港　·　占城　·　马六甲　·　苏门答腊</p></div></div>
+    <div class="edition"><strong>${occupied?'四船同港摆放':'局部棋盘'}</strong><span>A3 横向　·　100% 打印</span></div>
+  </header>
+  <div class="chart">
+    <img alt="" class="terrain" src="青绿海图底稿.png">
+    <canvas class="routes" width="3168" height="1808" aria-hidden="true"></canvas>
+    <p class="quiet-label continent-name">大明</p><p class="quiet-label sea-name">南海</p>
+    ${ports.map(p=>`<div class="port ${p.mark}" data-port="${p.name}" style="left:${p.x}mm;top:${p.y}mm">${p.name}${p.tag?'<small class="tag">'+p.tag+'</small>':''}</div>`).join('')}
+    <span class="westward">往锡兰</span>
+    <div class="moorings"><h2 class="terminal-title">苏门答腊 · 停泊区</h2><div class="berths">
+      ${pieces.map(([key,name])=>`<div class="berth">${occupied?`<div class="berth-piece" aria-label="${name}船 46 × 24 毫米"><img alt="" src="木质船棋-${key}.png"><span class="ship-id">${name}</span></div>`:`<span>${name}</span>`}</div>`).join('')}
+    </div></div>
+    <div class="invite ${occupied?'':'invite-slot'}">${occupied?'<small>苏门答腊</small><strong>邀约</strong><span class="reward">＋3 声望</span>':'<small>苏门答腊</small><strong>邀约位</strong><span class="reward">33 × 22 毫米</span>'}</div>
+    <span class="badge-note">${occupied?'□ 已领':'第 1、3、5 轮换牌'}</span>
+    <canvas class="windrose" width="168" height="192" aria-hidden="true"></canvas>
+  </div>
+  <div class="legend">
+    <div class="legend-items"><span class="key"><i class="mini-pin"></i>港口</span>
+      <span class="key"><i class="sample-line"></i>常规航线</span>
+      <span class="key"><i class="sample-line sample-dash"></i>刘家港单向出海</span>
+      <span class="key">船棋占地 <strong>46 × 24 毫米</strong></span>
+      <span class="key">邀约牌 <strong>33 × 22 毫米</strong></span></div>
+    <div class="scale"><span></span>50 毫米校准线</div>
+  </div>
+  <footer class="foot"><p>${occupied?'苏门答腊满泊。四艘船和一张邀约牌同时摆放。':'四港局部。港点、航线和牌位按实际摆放调整。'} </p><p>青绿海图样张　·　${occupied?'2':'1'} / 2</p></footer>
+</section>`;
+document.querySelector('#sample').innerHTML=print(false)+print(true);
+const begin=(c, color,width,dashed=false)=>{
+  c.beginPath();c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';
+  c.setLineDash(dashed?[2.8,1.7]:[]);
+};
+const tracks = [
+  {a:[329,33], curves:[[341,48,325,56,314,63],[303,73,303,94,270,111],[232,130,183,163,158,192],[141,220,126,212,115,185]], dash:true},
+  {a:[198,125], curves:[[190,143,165,154,153,177],[136,210,123,199,115,185]]},
+  {a:[115,185], curves:[[97,174,77,176,49,169]]},
+  {a:[49,169], curves:[[34,169,15,165,4,165]], continuation:true}
+];
+for (const canvas of document.querySelectorAll('.routes')) {
+  const c=canvas.getContext('2d');c.scale(8,8);
+  for (const track of tracks) {
+    for (const [shade,width] of [['#20463d',1.7],[track.dash?'#f0cb87':'#f1dfb4',.64]]) {
+      begin(c,shade,width,track.dash && width<1); c.moveTo(...track.a);
+      for (const curve of track.curves) c.bezierCurveTo(...curve);
+      c.stroke();
+    }
+  }
+  const line=(points,color,width)=>{
+    begin(c,color,width);
+    c.moveTo(...points[0]);for(const point of points.slice(1))c.lineTo(...point);c.stroke();
+  };
+  line([[57,150],[57,156],[49,169]],'#f0d79a',.7);
+  line([[127,118],[133,118],[133,121],[139,121]],'#ffe3ae',.61);
+  line([[49,169],[49,183]],'#eed597',.44);
+  line([[198,125],[198,116]],'#eed597',.44);
+  line([[329,33],[329,24]],'#eed597',.44);
+  line([[115,185],[119,174]],'#eed597',.44);
+  line([[7,162.5],[4,165],[7,167.5]],'#eed597',.64);
+  for(const [x,y,angle] of [[292,98,147],[172,174,132]]) {
+    c.save();c.translate(x,y);c.rotate(angle*Math.PI/180);
+    line([[-2.3,-1.45],[0,0],[-2.3,1.45]],'#ffe5aa',.72);c.restore();
+  }
+  for(const {anchor,mark} of ports) {
+    begin(c,'#ffe2a3',.52);c.arc(...anchor,2.7,0,2*Math.PI);c.fillStyle='#21483d';c.fill();c.stroke();
+    begin(c,'#1a382e',.16);c.arc(...anchor,1.36,0,2*Math.PI);c.fillStyle=mark==='start'?'#d98f54':'#f3d591';c.fill();c.stroke();
+  }
+}
+for (const rose of document.querySelectorAll('.windrose')) {
+  const c=rose.getContext('2d');
+  c.scale(8,8);c.translate(10.5,13);
+  begin(c,'#eccd926e',.23);
+  c.arc(0,0,6.4,0,Math.PI*2);c.stroke();
+  for(let i=0;i<8;i++) {
+    c.save();c.rotate(i*Math.PI/4);c.beginPath();
+    c.moveTo(0,0);c.lineTo(-1.25,0);c.lineTo(0,i%2?-4.7:-8.3);c.closePath();c.fillStyle='#efd5a3';c.fill();
+    c.beginPath();c.moveTo(0,0);c.lineTo(1.25,0);c.lineTo(0,i%2?-4.7:-8.3);c.closePath();c.fillStyle='#ac905b';c.fill();c.restore();
+  }
+  c.fillStyle='#f0dfb2';c.font='bold 2.3px serif';c.textAlign='center';c.fillText('北',0,-9.5);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+import { createServer } from 'node:http';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { createReadStream, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { applyAction, createGame, PORTS } from './public/game.js';
+
+const PUBLIC = fileURLToPath(new URL('./public/', import.meta.url));
+const THREE = fileURLToPath(new URL('./node_modules/three/build/', import.meta.url));
+const THREE_ADDONS = fileURLToPath(new URL('./node_modules/three/examples/jsm/', import.meta.url));
+const KIT = fileURLToPath(new URL('./output/pdf/seven-seas-print-kit.pdf', import.meta.url));
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', pdf: 'application/pdf', webp: 'image/webp', glb: 'model/gltf-binary' };
+const WEB_FILES = new Set(['index.html', 'styles.css', 'app.js', 'art.js', 'game.js', 'campaign.js', 'exchange.js', 'leaders.js', 'court.js', 'table.js', 'sea-chart.js', 'port-motion.js', 'print.html', 'print.css', 'print.js']);
+const THREE_FILES = new Set(['three.module.js', 'three.core.js']);
+const THREE_ADDON_FILES = new Set(['loaders/GLTFLoader.js', 'utils/BufferGeometryUtils.js', 'utils/SkeletonUtils.js']);
+const CHART_FILES = new Set(['sea-chart.webp', 'command-plaques.webp',
+  ...Object.keys(PORTS).flatMap(port => [port + '.glb', port + '.webp'])]);
+const STUDIO_PRODUCTS = /^(?:junk-[0-4]|leader-(?:melaka|champa|sumatra|ceylon|calicut|hormuz|adan|mogadishu)|emperor|role-[0-4]|treasure-ship|malacca|east-port|west-port|buy|sell|resupply|diplomacy|explore|build|treaty|stamp|mallet|timber|workshop)\.(?:webp|glb)$/;
+const ROOM_CODE = /^[A-HJ-NP-Z2-9]{6}$/;
+const ACTIONS = new Set(['sail', 'buy', 'sell', 'resupply', 'diplomacy', 'explore', 'build', 'end', 'report', 'relief', 'pact', 'offer', 'accept-offer', 'decline-offer', 'cancel-offer']);
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function json(res, status, data) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(data));
+}
+
+async function readBody(req) {
+  let content = '';
+  for await (const chunk of req.setEncoding('utf8')) {
+    content += chunk;
+    if (content.length > 8192) throw new HttpError(413, '请求过大');
+  }
+  try {
+    const body = JSON.parse(content || '{}');
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error();
+    return body;
+  } catch {
+    throw new HttpError(400, '请求格式无效');
+  }
+}
+
+function nameOf(input) {
+  const name = typeof input === 'string' ? input.trim().normalize('NFC') : '';
+  if (!name || [...name].length > 16 || /[\p{Cc}\p{Cf}]/u.test(name)) {
+    throw new HttpError(400, '请输入 1–16 字的昵称');
+  }
+  return name;
+}
+
+function newMember(name) {
+  return { name, id: randomUUID(), token: randomBytes(32).toString('base64url') };
+}
+
+function snapshot(room, viewer) {
+  const { code, revision, hostId, members, game } = room;
+  let publicGame = null;
+  if (game) {
+    const { events, invitationSchedule, players, ...visible } = game;
+    publicGame = {
+      ...visible,
+      players: players.map(({ mission, ...player }) => ({
+        ...player,
+        ...((game.result || player.id === viewer.id) && mission && { mission })
+      }))
+    };
+  }
+  return {
+    code, revision, hostId, viewerId: viewer.id,
+    members: members.map(({ id, name }) => ({ id, name })),
+    game: publicGame
+  };
+}
+
+export function createApp({ dataDir = resolve(process.env.DATA_DIR ?? '.room-data'), random = Math.random } = {}) {
+  mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+
+  function load(code) {
+    if (!ROOM_CODE.test(code)) throw new HttpError(404, '房间码无效或房间不存在');
+    try {
+      return JSON.parse(readFileSync(join(dataDir, code + '.json'), 'utf8'));
+    } catch (error) {
+      if (error.code === 'ENOENT') throw new HttpError(404, '房间码无效或房间不存在');
+      throw error;
+    }
+  }
+
+  function save(room) {
+    const path = join(dataDir, room.code + '.json');
+    const temp = path + '.' + randomUUID() + '.tmp';
+    writeFileSync(temp, JSON.stringify(room), { mode: 0o600 });
+    renameSync(temp, path);
+  }
+
+  function allocateCode() {
+    while (true) {
+      const code = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
+      try {
+        load(code);
+      } catch (error) {
+        if (error.status === 404) return code;
+        throw error;
+      }
+    }
+  }
+
+  async function api(req, res, url) {
+    const endpoint = url.pathname.slice(5);
+    const code = (url.searchParams.get('code') ?? '').trim().toUpperCase();
+    if (endpoint === 'state' && req.method === 'GET') {
+      const room = load(code);
+      const viewer = room.members.find((member) => member.token === req.headers['x-player-token']);
+      if (!viewer) throw new HttpError(401, '请加入房间后查看状态');
+      return json(res, 200, snapshot(room, viewer));
+    }
+    if (req.method !== 'POST' || !['create', 'join', 'start', 'action', 'rematch'].includes(endpoint)) {
+      throw new HttpError(404, '接口不存在');
+    }
+    const body = await readBody(req);
+    if (endpoint === 'create') {
+      const viewer = newMember(nameOf(body.name));
+      const room = { code: allocateCode(), revision: 0, hostId: viewer.id, members: [viewer], game: null };
+      save(room);
+      return json(res, 201, { ...snapshot(room, viewer), token: viewer.token });
+    }
+
+    // After the request body has arrived, load, validate and persist in one synchronous turn.
+    const room = load(code);
+    if (endpoint === 'join') {
+      if (room.game) throw new HttpError(409, '本局已开始，请等待房主开放下一局');
+      if (room.members.length >= 5) throw new HttpError(409, '房间已满');
+      const name = nameOf(body.name);
+      if (room.members.some((member) => member.name.toLowerCase() === name.toLowerCase())) {
+        throw new HttpError(409, '这个昵称已有人使用');
+      }
+      const viewer = newMember(name);
+      room.members.push(viewer);
+      room.revision++;
+      save(room);
+      return json(res, 201, { ...snapshot(room, viewer), token: viewer.token });
+    }
+
+    const viewer = room.members.find((member) => member.token === req.headers['x-player-token']);
+    if (!viewer) throw new HttpError(401, '房间身份无效，请从原浏览器重新进入');
+    if (endpoint === 'start' || endpoint === 'rematch') {
+      if (room.hostId !== viewer.id) throw new HttpError(403, '只有房主可以执行此操作');
+      if (endpoint === 'start') {
+        if (room.game) throw new HttpError(409, '本局已开始');
+        if (room.members.length < 2) throw new HttpError(409, '至少需要 2 名玩家');
+        room.game = createGame(room.members, random);
+      } else {
+        if (!room.game?.result) throw new HttpError(409, '本局尚未结束');
+        room.game = null;
+      }
+    } else {
+      if (!room.game) throw new HttpError(409, '房间尚未开局');
+      if (body.revision !== room.revision) throw new HttpError(409, '房间状态已更新，请重新选择行动');
+      const { action } = body;
+      if (!action || !ACTIONS.has(action.type)
+        || (action.type === 'sail' && typeof action.port !== 'string')
+        || (action.type === 'sell' && typeof action.good !== 'string')) {
+        throw new HttpError(400, '行动格式无效');
+      }
+      try {
+        room.game = applyAction(room.game, viewer.id, action);
+      } catch (error) {
+        throw new HttpError(422, error.message);
+      }
+    }
+    room.revision++;
+    save(room);
+    return json(res, 200, snapshot(room, viewer));
+  }
+
+  return createServer(async (req, res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    try {
+      const url = new URL(req.url, 'http://localhost');
+      if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+      if (!['GET', 'HEAD'].includes(req.method)) throw new HttpError(404, '页面不存在');
+      const filename = url.pathname === '/' ? 'index.html' : url.pathname === '/print' ? 'print.html' : url.pathname.slice(1);
+      let path;
+      if (filename === 'seven-seas-print-kit.pdf') path = KIT;
+      else if (WEB_FILES.has(filename)) path = join(PUBLIC, filename);
+      else if (url.pathname.startsWith('/vendor/') && THREE_FILES.has(filename.slice(7))) path = join(THREE, filename.slice(7));
+      else if (filename.startsWith('vendor/addons/') && THREE_ADDON_FILES.has(filename.slice(14))) path = join(THREE_ADDONS, filename.slice(14));
+      else if (filename.startsWith('assets/') && (CHART_FILES.has(filename.slice(7)) || STUDIO_PRODUCTS.test(filename.slice(7)))) path = join(PUBLIC, filename);
+      if (!path) throw new HttpError(404, '页面不存在');
+      const { size } = statSync(path);
+      res.writeHead(200, { 'Content-Type': TYPES[filename.split('.').pop()], 'Content-Length': size, 'Cache-Control': 'no-cache' });
+      if (req.method === 'HEAD') res.end();
+      else {
+        const file = createReadStream(path);
+        file.on('error', () => res.destroy());
+        res.on('close', () => file.destroy());
+        file.pipe(res);
+      }
+    } catch (error) {
+      const status = error.status ?? (error.code === 'ERR_INVALID_URL' ? 400 : error.code === 'ENOENT' ? 404 : 500);
+      if (status === 500) console.error(error);
+      if (!res.headersSent) json(res, status, { error: status === 500 ? '服务器暂时不可用' : status === 404 && !error.status ? '文件不存在' : error.message });
+      else res.end();
+    }
+  });
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT ?? 3000);
+  const host = process.env.HOST || '0.0.0.0';
+  createApp().listen(port, host, function () {
+    console.log(`七海风云 · http://localhost:${this.address().port}`);
+  });
+}
