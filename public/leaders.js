@@ -23,10 +23,51 @@ export const council = game => game?.version >= 3;
 export const ROLE_RULES = [
   '开局多 1 补给。前四轮每轮首次航行少耗 1 补给',
   '开局多 1 金币。每次出售多得 1 金币',
-  '首次缔约额外获得 1 声望',
+  '首次缔约额外获得 2 金币',
   '首次探索额外获得 1 声望',
   '建设只花 1 金币'
 ];
+const earlierRoles = ROLE_RULES.with(2, '首次缔约额外获得 1 声望');
+export const roleRules = game => game && game.version < 9 ? earlierRoles : ROLE_RULES;
+
+// Optional advice for the rulebook and print sheet, indexed like ROLE_RULES.
+export const ROLE_TIPS = [
+  {
+    title: '把西行拆到两轮',
+    missions: ['atlas', 'gulf'],
+    play: '本轮已航行过，又只剩 1 点？前 3 轮可先办港务，把下一段留到下轮。例如第 3 轮从马六甲首航去苏门答腊，风平浪静时耗 0 补给。',
+    watch: '进出刘家港至少耗 1 补给。第 5 轮起不再减耗。从古里回港再复命，至少留 5 点行动。'
+  },
+  {
+    title: '沿途赚三张商票',
+    missions: ['market', 'emporium'],
+    play: '马六甲买锡，苏门答腊卖丝绸、买香料，锡兰卖香料，古里卖锡。凑齐三港商票，额外得 3 分。',
+    watch: '马六甲售货不算商票。若要进呈方物，留一件香料或在锡兰买宝石。24 金币已拿满金币分。'
+  },
+  {
+    title: '趁邀约还在，先签约',
+    missions: ['straits', 'india'],
+    play: '若首轮占城有常规邀约，可用 3 点完成航行、探索、免礼缔约。即使别人本轮已应邀，你仍能拿奖励，首约得 6 声望和 2 金币。',
+    watch: '首约加成只有一次。礼品充足时，送礼比免礼通常多 1 声望。要完成海峡互市，记得留丝绸去苏门答腊卖。'
+  },
+  {
+    title: '先凑三条，再看第五条',
+    missions: ['atlas', 'survey'],
+    play: '沿途探索苏门答腊、锡兰和古里，可完成经纬海道。前三次探索共得 4 声望，三条线索再得 4 分。探索锡兰还能免礼缔约。',
+    watch: '马六甲线索计分，但不算外港。第 4 条仍算 4 分。若返航时间够，再拿第 5 条，线索分就升到 7 分。'
+  },
+  {
+    title: '先建厂，再免礼',
+    missions: ['provision'],
+    play: '若队友能与马六甲缔约，首轮直航后连建两次。花 2 金币，得 4 声望和 2 分建厂奖。若没人签，先建一次，再用免礼缔约。',
+    watch: '第 2 轮末前核对全队建厂数。个人最多建两次。要完成督造粮台，可在苏门答腊卖丝绸，买香料去锡兰卖。'
+  }
+];
+const earlierInterpreter = {
+  ...ROLE_TIPS[2],
+  play: '首轮占城有常规邀约时，航行、探索、免礼缔约正好花 3 点。通事首约共得 7 声望。'
+};
+export const roleTip = (game, role) => game && game.version < 9 && role === 2 ? earlierInterpreter : ROLE_TIPS[role];
 export function dealRoles(random) {
   const roles = [0,1,2,3,4];
   for (let i = 0; i < roles.length - 1; i++) {

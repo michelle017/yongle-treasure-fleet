@@ -1,7 +1,7 @@
-import { active, buildCount, describe, neighbors, PORTS, returnPlan, DEPARTURE_PORT } from './game.js';
+import { active, describe, neighbors, PORTS, returnPlan, DEPARTURE_PORT } from './game.js';
 import { EDICTS, TRIBUTES } from './court.js';
 import { MISSION_GUIDES, relation } from './campaign.js';
-import { signed, portGoal } from './leaders.js';
+import { allies, portGoal } from './leaders.js';
 
 export const decisionSeat = game => game && !game.result ? game.offer?.to ?? active(game).id : null;
 
@@ -42,21 +42,32 @@ export function computerAction(game) {
   const p = active(game);
   const moves = choices(game,p.id);
   const can = (type,port) => moves.find(m => m.action.type === type && (!port || m.action.port === port))?.action;
-  const seat = game.turn;
   const count = game.players.length;
   const end = {type:'end'};
   if (p.missionChoices) {
     const affinity = [['india','gulf','passage'],['market','emporium'],['embassy','redsea'],['atlas','survey','pilots'],['provision']][p.role];
-    const rank = id => MISSION_GUIDES[id][0] - (affinity.includes(id) ? 2 : 0);
+    // Role affinity breaks close calls. A visible Champa invitation also
+    // pays for the exploration already required by the pilots' letter.
+    const rank = id => MISSION_GUIDES[id][0] - (affinity.includes(id) ? (game.version >= 9 ? .5 : 2) : 0)
+      - Number(game.version >= 9 && id === 'pilots' && relation(game,'champa').invited);
     return {type:'choose-mission',mission:[...p.missionChoices].sort((a,b) => rank(a)-rank(b))[0]};
   }
   const at = p.port;
   const mission = p.mission;
-  const early = ['pilots','straits'].includes(mission) ||
-    (count >= 3 && seat === 1 && !signed(game).has('champa'));
+  const merchant = ['market','emporium','provision'].includes(mission);
   if (at === DEPARTURE_PORT) {
     if (p.returned) return can('report') || end;
-    return can('sail',early ? 'champa' : 'melaka');
+    const required = ['pilots','straits'].includes(mission);
+    // A five-player fleet needs six distinct treaties. Cover the strait when
+    // this captain can also earn a mission stamp or a clue there.
+    // Atlas can map Sumatra, Ceylon and Calicut together. Leave the coastal
+    // opening for the letters that benefit from visiting Champa itself.
+    const coastalSurvey = mission === 'survey' || (game.version < 9 && mission === 'atlas');
+    const opportunity = relation(game,'champa').invited &&
+      (coastalSurvey || ['embassy','emporium'].includes(mission) || (p.role === 2 && mission === 'market'));
+    const coverStrait = count === 5 && (coastalSurvey || mission === 'emporium');
+    const coastal = (required || opportunity || coverStrait) && can('sail','champa');
+    return coastal || can('sail','melaka') || end;
   }
 
   const plan = returnPlan(game,p);
@@ -65,30 +76,43 @@ export function computerAction(game) {
   const needGift = !hasGift && (game.round < 6 || EDICTS[game.court.current].goods);
   const sell = moves.filter(m => m.action.type === 'sell' && !m.lastTribute)
     .sort((a,b) => b.price - a.price)[0]?.action;
-  const sail = next => can('sail',next) || can('resupply') || can('relief') || sell || end;
+  // If a resupply action would cost the report, request free relief first.
+  const sail = next => can('sail',next) || (plan.spare <= 0 && can('relief')) ||
+    can('resupply') || can('relief') || sell || end;
   const home = () => sail(plan.route[1]);
   const explore = can('explore');
-  const pact = can('pact') || (moves.some(m => m.action.type === 'diplomacy' && !m.lastTribute) && can('diplomacy'));
+  const gift = moves.find(m => m.action.type === 'diplomacy' && !m.lastTribute)?.action;
+  const pact = can('pact') || gift;
   const buy = can('buy');
   const build = can('build');
   const visited = id => p.diplomacy.includes(id) || p.discoveries.includes(id);
   const invited = relation(game,at).invited;
-  const signedPorts = signed(game);
+  // Use the alliances confirmed at round start for every seat.
+  const signedPorts = allies(game);
 
   if (game.round >= 5 && spare <= 0) return home();
   if (game.round >= 5 && needGift && TRIBUTES.includes(PORTS[at].good) && buy) return buy;
   if (game.round >= 6 && EDICTS[game.court.current].map &&
       p.discoveries.filter(id => id !== 'melaka').length < 2 && at !== 'melaka' && explore) return explore;
+  // Complete scoring sets on the way back before selling spare cargo.
+  if (game.round >= 5 && explore && [2,4].includes(p.discoveries.length) &&
+      (!merchant || p.markets.length >= 3) && !invited) return explore;
+  // Each captain can contribute a ticket without depending on seat order.
+  if (game.version >= 9 && game.mode === 'standard' && game.round >= 6 &&
+      at !== 'melaka' && !p.markets.length && sell && !invited) return sell;
   if (at === 'champa') {
-    if (sell && !p.markets.includes(at)) return sell;
-    if (pact && (mission !== 'pilots' || p.discoveries.includes(at) || game.round > 1)) return pact;
-    if (mission === 'pilots' && explore) return explore;
+    const mapping = ['pilots','atlas','survey'].includes(mission);
+    if (explore && (mapping || (invited && !merchant && mission !== 'straits'))) return explore;
+    if (sell && !p.markets.includes(at) && !mapping && !visited(at)) return sell;
+    if (pact) return pact;
     return sail('melaka');
   }
   if (at === 'melaka') {
-    if (game.round <= 2 && build && (!p.builds || mission === 'provision' ||
-        (game.round === 2 && buildCount(game) < count && game.ap <= count - buildCount(game) + 1))) return build;
-    if (pact) return pact;
+    if (game.round <= 2 && build && (!p.builds || mission === 'provision' || (p.role === 4 && game.round === 1))) return build;
+    if (pact && (!signedPorts.has(at) || !visited('champa'))) {
+      if (!merchant && mission !== 'passage' && p.cargo.silk > 1) return gift || pact;
+      return pact;
+    }
     if (game.round >= 5 || visited('sumatra')) {
       if (build && (mission === 'provision' || p.builds === 1)) return build;
       if (sell) return sell;
@@ -99,12 +123,9 @@ export function computerAction(game) {
     return sail('sumatra');
   }
 
-  const merchant = ['market','emporium','provision'].includes(mission);
   const frontier = ['hormuz','adan'].includes(at);
-  // Count distinct treaties, including near ports already covered by a
-  // travelling teammate. At Calicut choose a new destination while there is time.
-  const near = ['champa','melaka','sumatra','ceylon','calicut'];
-  const covered = new Set([...signedPorts,...near.filter(id => game.players.some(ship => ship.port === id))]);
+  // Allow for the ports on our own route, independent of who moved first.
+  const covered = new Set([...signedPorts, ...p.diplomacy, 'melaka','sumatra','ceylon','calicut']);
   const needsWest = covered.size < portGoal(count) && !visited('adan') && !visited('hormuz');
   const charts = p.discoveries.filter(id => id !== 'melaka').length;
   const preferHormuz = p.markets.length >= 2 && (relation(game,'hormuz').invited || signedPorts.has('adan'));
@@ -114,6 +135,7 @@ export function computerAction(game) {
   const exploreFirst = at === 'ceylon' || (at === 'sumatra' && ['pilots','atlas','survey'].includes(mission));
   const milestone = at === 'calicut' || frontier;
   if (needGift && at === 'sumatra' && buy) return buy;
+  if (at === 'sumatra' && gift && !merchant && !['passage','straits'].includes(mission)) return gift;
   if (at === 'calicut' && far && !visited(far) && spare >= 4) {
     if (far === 'adan' && charts < 2 && explore) return explore;
     if (far === 'hormuz' && p.markets.length < 2 && buy && !p.cargo.porcelain) return buy;

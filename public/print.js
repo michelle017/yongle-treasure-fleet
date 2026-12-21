@@ -1,6 +1,6 @@
 import { DEMAND_DECKS, DEMAND_BONUS, INVITATION_REGIONS, invitationValue, LETTER_EVENT, LETTER_REWARD, MISSIONS, MISSION_POINTS, MISSION_GUIDES, STAGES } from './campaign.js';
-import { LEADERS, ROLE_RULES, award, returnsGold, startingGold, startingSupplies } from './leaders.js';
-import { homewardRoute, EVENTS, GOODS, PORTS, ROLES, DEPARTURE_PORT } from './game.js';
+import { LEADERS, ROLE_RULES, ROLE_TIPS, award, returnsGold, startingGold, startingSupplies } from './leaders.js';
+import { RECEIPT_GOALS, homewardRoute, EVENTS, GOODS, PORTS, ROLES, DEPARTURE_PORT } from './game.js';
 import { EDICTS, HISTORY, TRIBUTES, VOYAGES } from './court.js';
 import { paintIcons } from './art.js';
 import { percent, sites, tracks } from './sea-chart.js';
@@ -26,7 +26,7 @@ const roles = ROLES.map((role, i) => card('role role-' + i, role.vessel, product
   `<div class="initial">${symbol('coin')}${startingGold(i)} 金币 ${symbol('supply')}${startingSupplies(i)} 补给</div><p>${ROLE_RULES[i]}。</p>`));
 const references = [
   ['flag', '当轮顺序', '八轮都从第一席开始，按座次各用 3 点。末席结束后，推入新印、翻扣转过的邀约，检查官厂与诏令。'],
-  ['seal', '共同使命', '2 枚御印。2–5 人需缔约 4/5/5/6 港，含古里或更西一港。至少半数复命，过半返航。'],
+  ['seal', '共同使命', '2 枚御印，缔约 4/5/5/6 港，含古里或更西。半数复命，过半返航。标准另需商票 2/3/5/6 张。'],
   ['star', '个人得分', '声望照计。3 金折 1 分，上限 8。线索 3 条 +4，5 条共 +7。三张商票 +3，建厂两次 +2。完成密函并返航 +6，请粮 −2。']
 ].map(([icon, title, text]) => card('reference', '速查卡', symbol(icon), title, `<p>${text}</p>`));
 
@@ -98,7 +98,7 @@ const goodsTokens = Object.entries(GOODS).map(([id,name]) => `<div class="goods-
 const setup = `<div class="rule-set">
   <article><h3>开局</h3><p>摆好海图和八对港口、首领卡，随机选首席。每人抽角色，领船棋、第 6 页标记和第 19 页速查卡。按角色卡领金币、补给，另领丝绸 ×2，声望为 0。首航从刘家港去占城或马六甲，花 1 点和 1 补给。</p><p><b>新手</b>　混洗第 12、17 页的六封一星密函，每船发一封。收起求购、临时邀约和外交承诺，保留常规邀约和同港交换。</p><p><b>标准</b>　混洗全部 12 封，每船发两封，首航前私选一封，另一封暗弃。</p></article>
   <article><h3>回合与季风</h3><p>全局 8 轮，每轮从首席开始顺时针各行动一次。轮到时拿 3 枚行动点并将报价标记翻正，用完或提前结束即传给下家。第 1 轮风平浪静，之后每轮洗混六张事件卡随机抽一张，轮末放回。第 1、3、5 轮换邀约。<b>第 3 轮分工</b>　数一数有船印的首领卡，同港只算一次。商量谁去新港，谁去古里或更西。标准模式第 1、5 轮从第 18 页近海、远洋两叠各翻一张求购，换市时弃旧牌并收回交货标记。末席结束后按第 13 页处理新约、邀约与官厂，再查诏令并推进轮次。</p></article>
-  <article><h3>共同胜负</h3><p>第 8 轮末批复后，须获得至少 2 枚御印。2、3、4、5 人各需缔约 4、5、5、6 个不同港口，含古里、忽鲁谟斯、亚丁、木骨都束之一。至少半数复命，且过半返回刘家港。缺一即败。</p></article>
+  <article><h3>共同胜负</h3><p>至少 2 枚御印，半数复命，过半返航。2 至 5 人须缔约 4/5/5/6 港，含古里或更西。<b>标准</b>　另须全队商票至少 2/3/5/6 张。同港不同船各算一张，票留手边。</p></article>
   <article><h3>个人排名</h3><p>共同胜利后，仅返航者争胜。声望照计，每 3 金币折 1 分（最多 8 分）。3 条线索加 4 分，5 条共加 7 分。三张商票加 3 分，建设两次加 2 分。请过官粮扣 2 分。达成密封使命并返航加 6 分。最高分获胜，同分依次比独家港（仅本船有印）、线索数、剩余金币原数，多者胜。仍同则并列。</p></article>
 </div>`;
 const actions = [
@@ -106,7 +106,7 @@ const actions = [
   ['crate', '买入', '每次买入 1 件港口特产，支付港口卡标价。货舱上限 4 件。'],
   ['coin', '出售', '收购品按标价，其余外来货 3 金。同船同回合同港同货递减 1 金，最低 1 金。标准求购首次交货另加 2 金。外港首次售货拿商票，第 3 张多得 1 金。'],
   ['supply', '补给', '支付 1 金币补 3 份补给，最多持有 8。丰收多 1 份。轮初友港多补 1 份。官厂累计建 2 次后，从下轮起马六甲也多补 1 份，两者不叠加。'],
-  ['seal', '外交', '每位玩家每港一次。按第 11 页首领卡献礼或免礼，按第 13 页查邀约与减分。将本船印放在首领卡下沿。通事首次多 1 声望，亚丁和忽鲁谟斯均回赠 1 金币。'],
+  ['seal', '外交', '每位玩家每港一次。按第 11 页首领卡献礼或免礼，按第 13 页查邀约与减分。将本船印放在首领卡下沿。通事首次多 2 金币，亚丁和忽鲁谟斯均回赠 1 金币。'],
   ['book', '探索', '每位玩家每港一次。得 1 条线索和 1 声望，记事官首次探索得 2 声望。拿取对应港名线索。'],
   ['hammer', '建设', '仅能在马六甲进行。支付 2 金币（船匠 1 枚），得 2 声望和 1 建设贡献，每人最多 2 次。将一枚官厂放上角色卡。'],
   ['seal', '复命', '第 6–8 轮在刘家港按第三诏复命，每船一次，得 4 声望并放复命标记。至少半数各自完成才获御印。售货或献礼前，留意最后一件复命方物。']
@@ -156,7 +156,7 @@ const directions = [
     '第 1、3、5 轮将海峡、印度洋、西部的邀约分开洗混，各抽一张正放。换期先留出旧牌，抽完再放回牌库。最后一期持续到终局。',
     '首次应邀后将牌转九十度。同轮在此缔约都领全额奖，探索过此港即可免礼。轮末翻扣转过的牌，未响应的继续开放。本船第 4 次起缔约基础声望减 1，最低 0，再加奖励。'],
   ['03','货物交割','sell','卖出先放一旁，交棒再收回',
-    '本回合卖出的货放在对应港口卡旁，按件数降价。换人前收回公库。线索与商票放在自己右手边，每港各一枚。第 3 张商票多得 1 金。',
+    '本回合卖出的货放在对应港口卡旁，按件数降价。换人前收回公库。线索、商票放右手边，每船每港各一枚。第 3 张商票多得 1 金。标准局合计全桌商票，马六甲不发票。',
     '海外同港每回合可口头报价一次，提出即翻扣报价标记。双方各可给金币、补给和一种货。标准模式可另加一项未签港口的外交承诺。可拒绝、撤回或单向赠送。仅成交时发起方花 1 点，核对上限后同时交割。承诺公开口述，自行履行。'],
   ['04','轮末与返航','emperor','推印、收邀、查官厂，再批诏',
     '末席完成行动后，推入新印、翻扣转过的牌。官厂合计达 2 枚，将公共官厂标记放到马六甲港口卡，下轮生效。第 2、5、8 轮末批诏，将御印放在皇帝卡上。',
@@ -189,10 +189,11 @@ const quickCards = `<div class="quick-set">${ROLES.map((role, i) => `
       <b>第 8 轮末 · 缺一全队落败</b>
       <table><thead><tr><th>人数</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
         <tbody><tr><th>缔约港</th><td>4</td><td>5</td><td>5</td><td>6</td></tr>
+        <tr><th>标准商票</th>${RECEIPT_GOALS.map(count=>`<td>${count}</td>`).join('')}</tr>
         <tr><th>复命船</th><td>1</td><td>2</td><td>2</td><td>3</td></tr>
         <tr><th>返航船</th><td>2</td><td>2</td><td>3</td><td>3</td></tr></tbody>
       </table>
-      <p>至少 2 枚御印。缔约港去重，含古里或更西至少一港。</p>
+      <p>2 枚御印，含古里或更西一约。标准商票全桌合计。</p>
       <b>达标后 · 仅返航者争胜</b>
       <p>声望照计，3 金换 1 分，最多 8 分。线索 3 条 +4，5 条共 +7。三港商票 +3，建厂两次 +2。密函达成 +6，请粮 −2。</p>
       <p>同分比独家港、线索、金币。</p>
@@ -226,8 +227,21 @@ const demandCards = DEMAND_DECKS.flatMap((ports,i) => ports.map(id => {
       <p>本期首次在此售出指定货物<br>每船领一次，放交货标记</p>`);
 })).join('');
 
+const roleGuide = `<div class="strategy-sheet">
+  <div class="strategy-head"><span>角色与特长</span><span>适合的密函</span><span>出招</span><span>留意</span></div>
+  ${ROLES.map((role,i) => {
+    const tip = ROLE_TIPS[i];
+    return `<article class="role-${i}">
+      <div class="strategy-role">${product('role-' + i)}<div><h3>${role.name}</h3><p>${ROLE_RULES[i]}。</p></div></div>
+      <div class="strategy-letters">${tip.missions.map(id=>`<span>${MISSIONS[id].name}</span>`).join('')}</div>
+      <div><strong>${tip.title}</strong><p>${tip.play}</p></div><p>${tip.watch}</p>
+    </article>`;
+  }).join('')}
+  <footer><strong>返航前核对</strong>全队达标且本船回刘家港，才有资格争胜。完成密函并返航加 6 分。第 6 轮起，满足诏令后花 1 点复命，得 4 声望。</footer>
+</div>`;
+
 kit.innerHTML = [
-  page(1, '航海棋盘', '第八版 · A4 横向 · 按实际大小打印', printMap + roundTrack + `<p class="board-note">${HISTORY}从刘家港出发，船棋放在对应港口。</p>`),
+  page(1, '航海棋盘', '第九版 · A4 横向 · 按实际大小打印', printMap + roundTrack + `<p class="board-note">${HISTORY}从刘家港出发，船棋放在对应港口。</p>`),
   page(2, '角色卡与速查卡', '沿外框裁切', `<div class="card-grid">${[...roles, ...references].join('')}</div>`),
   page(3, '季风事件卡', '六张 · 同一纸面单面打印', `<div class="card-grid">${eventCards.join('')}${card('reference', '事件提示', symbol('letter'), '临时邀约',
     '<p>仅标准模式。摆出「来信已用」标记。第 2 轮从海峡、第 3–4 轮从印度洋、第 5–6 轮从西部未展示的牌中抽 1 张，压在事件牌旁。同轮同奖，探索可免礼。轮末将邀约退回牌库，保留标记。</p>')}${card('reference', '事件提示', symbol('wind'), '抽牌',
@@ -256,7 +270,8 @@ kit.innerHTML = [
     `<div class="card-grid">${missionCards.slice(6).join('')}${starter}${homeCard}</div>`),
   page(18, '商会求购 · 仅标准', '近海、远洋分叠洗混 · 第 1、5 轮各翻一张 · 换市时弃旧牌并收回交货标记',
     `<div class="card-grid">${demandCards}</div>`),
-  page(19, '随船速查卡', '单面打印 · 每人一条 · 沿实线剪下，沿虚线向后对折粘合 · 行动面朝上', quickCards)
+  page(19, '随船速查卡', '单面打印 · 每人一条 · 沿实线剪下，沿虚线向后对折粘合 · 行动面朝上', quickCards),
+  page(20, '角色制胜秘籍', '全桌共用 · 无需裁切 · 按本局密函与邀约灵活选路', roleGuide)
 ].join('');
 
 paintIcons(kit);

@@ -1335,6 +1335,12 @@ dialog:has(.rule-book) { width:min(820px,calc(100vw - 24px)); }
 .rule-line img { width:62px; height:62px; flex:none; filter:drop-shadow(0 3px 2px #4d301735); }
 .rule-line .rule-ship { width:76px; margin-left:auto; }
 .rule-line p { margin-bottom:0; }
+.role-guide { padding-bottom:10px; }
+.role-guide + .role-guide { border-top:1px solid #c69d5d66; }
+.role-guide details { border-left:3px solid #b78944; padding:0 10px; background:#c4995020; }
+.role-guide summary { cursor:pointer; font:700 15px/1.5 var(--serif); padding:7px 0; color:#235047; }
+.role-guide details[open] { padding-bottom:6px; }
+.role-guide b { color:#89381c; }
 
 @media (max-width:680px), (max-height:740px) {
   .round-course { margin-bottom:7px; }
@@ -1627,7 +1633,10 @@ dialog:has(.introduction) { width:min(676px,calc(100vw - 24px)); }
   .map-controls .news-button { min-width:34px; }
 }
 @media (max-width:640px) and (orientation:portrait) {
-  /* Leave the starting harbor and its departure lane visible. */
+  /* Keep the eastern ports and their ships clear of incoming invitations. */
+  body:has(.chart[data-view="2d"] .port-marker.current:is([data-port="champa"],[data-port="melaka"])) #news-banner {
+    top:45dvh;
+  }
   body:has(.dock-controls [data-depart]) #news-banner { top:auto; bottom:calc(var(--dock-bottom) + 131px); }
   body:has(.dock-controls [data-depart]) #action-notice { bottom:auto; top:108px; }
 }

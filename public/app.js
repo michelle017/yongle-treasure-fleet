@@ -3,9 +3,9 @@ import { lesson, bulletins, edictProgress, edictTask } from './bulletins.js';
 import { requestRoom as api } from './room-api.js';
 import { campaign, fixedOrder, DEMAND_BONUS, hasChampaRoute, INVITATION_REGIONS, INVITATION_ROUNDS, invitationPorts, invitationValue, LETTER_REWARD, MISSIONS, MISSION_GUIDES, STAGES, stageOf, missionDone, MISSION_POINTS, relation } from './campaign.js';
 import { EXCHANGE_REPLIES } from './exchange.js';
-import { LEADERS, ROLE_RULES, council, signed, allies, requirement, award, returnsGold } from './leaders.js';
+import { LEADERS, roleRules, roleTip, council, signed, allies, requirement, award, returnsGold } from './leaders.js';
 import {
-  GOODS, PORTS, DEPARTURE_PORT, hasDeparture, hasReturned, homePort, ROLES, currentEvent, active, applyAction, cargoCount, createGame,
+  GOODS, PORTS, DEPARTURE_PORT, hasDeparture, hasReturned, homePort, ROLES, currentEvent, active, applyAction, cargoCount, createGame, CURRENT_VERSION, receiptGoal,
   buildCount, factoryActive, describe, neighbors, objectives, returnPlan, score, scoreParts, soleTreaties, wind
 } from './game.js';
 import { EDICTS, HISTORY, SCENARIO, TRIBUTES, VOYAGES, foreignCharts, progress, sealCount } from './court.js';
@@ -47,7 +47,7 @@ function modePicker(mode = preferredMode) {
 }
 function makeLocal(size, solo) {
   const names = solo ? ['我的船队','青岚号','云帆号','逐浪号','望海号'] : localNames;
-  return createGame(names.slice(0,size).map((name,index) => ({id:String(index),name})), Math.random, 8, preferredMode);
+  return createGame(names.slice(0,size).map((name,index) => ({id:String(index),name})), Math.random, CURRENT_VERSION, preferredMode);
 }
 
 let local = null;
@@ -660,6 +660,7 @@ function portAction(game, type, interactive) {
     detail = '缺少' + GOODS[port.gift];
   }
   if (type === 'sell' && !goods) detail = '货舱为空';
+  if (type === 'sell' && info.enabled && info.receipt) detail += ' · 商票 +1';
   if (type === 'pact' && !info.enabled && !player.diplomacy.includes(player.port)) {
     detail = relation(game,player.port).invited ? '达成条件或先探索此港' : '尚未满足免礼条件';
   }
@@ -818,7 +819,7 @@ function fleetDetail(game, player) {
       <div class="fleet-specialty">
         <strong>${role.name}</strong>
         <span>${role.vessel}</span>
-        <p>${council(game) ? ROLE_RULES[player.role] : role.text}</p>
+        <p>${council(game) ? roleRules(game)[player.role] : role.text}</p>
       </div>
     </section>
     <section class="fleet-ledger" aria-label="船队详情">${fleetLedger(game, player)}</section>
@@ -927,6 +928,7 @@ function ruleBook(game) {
   const branching = !game || hasChampaRoute(game);
   const expanded = !game || game.version >= 8;
   const beginner = game?.mode === 'beginner';
+  const tradeGoal = !game || receiptGoal(game);
   const home = departure ? '刘家港' : '马六甲';
   const court = !game || game.court;
   const guide = (model, title, text, ship = '') => `<div class="rule-line">
@@ -969,10 +971,20 @@ function ruleBook(game) {
       <p>点永乐帝花 1 行动点复命。${v3 ? '每船限一次，各得 4 声望。至少半数船队须分别满足条件并复命。' : '全队限一次，呈交者立即得 3 声望。'}每道诏令在期限末达成得 1 枚御印${beginner ? '' : '，「将功补过」得 2 枚'}。</p>
       ${guide('resupply','请调官粮 · 每船每局一次','补给剩 0 或 1 时可向皇帝请粮。立即获得 3 补给，不耗行动点，个人总分扣 2 分。')}
       ${link('court','查看当前诏令')}`]] : []),
-    ['players','五种角色', ROLES.map((role, i) =>
-      guide('role-' + i, role.name + ' · ' + role.vessel, v3 ? ROLE_RULES[i] : role.text, renderAsset('junk-' + i,'rule-ship'))).join('')],
+    ['players', expanded ? '角色与秘籍' : '五种角色', ROLES.map((role, i) => {
+      const line = guide('role-' + i, role.name + ' · ' + role.vessel, v3 ? roleRules(game)[i] : role.text, renderAsset('junk-' + i,'rule-ship'));
+      if (!expanded) return line;
+      const tip = roleTip(game, i);
+      const letters = tip.missions.filter(id => !beginner || MISSION_GUIDES[id][0] === 1);
+      return `<article class="role-guide">${line}
+        <details><summary aria-label="${role.name}制胜秘籍 · ${tip.title}">制胜秘籍 · ${tip.title}</summary>
+          <p><b>适合密函</b>　${letters.map(id => MISSIONS[id].name).join('、')}</p>
+          <p><b>出招</b>　${tip.play}</p><p><b>留意</b>　${tip.watch}</p>
+        </details></article>`;
+    }).join('')],
     ['star','胜负与计分',`
       ${guide(departure ? DEPARTURE_PORT : 'melaka','共同使命 · 须全部达成',`${court ? '获得至少 2 枚永乐帝御印。' : '外交印章至少比玩家数多 1 枚，官厂建设次数至少等于玩家数。'}${v3 ? '2、3、4、5 人局分别须缔约 4、5、5、6 个不同港口，含古里或更西至少一港。至少半数船队复命。' : '至少在 3 个港口完成外交。'}第 8 轮末须有超过半数的船队返回${home}。`)}
+      ${tradeGoal ? guide('sell','标准 · 全队商票',`${game ? '本局合计至少 ' + tradeGoal + ' 张。' : '2 至 5 人分别需要 2、3、5、6 张。'}每船首次在一座外港售货得 1 张，马六甲除外。不同船在同港各算一张，同一船重复卖不再拿票。商票留给个人计分。`) : ''}
       ${guide('junk-0','个人胜负','共同使命失败，全员落败。成功后，已返航者中积分最高的船队获胜。' + (fixed ? '同分依次比较独家缔约港数、线索数、剩余金币原数，多者胜。独家指仅本船缔约。三项都相同才共享胜利。' : v3 ? '同分比较独家缔约港数，即只有本船缔约的港口数。仍同分则共享胜利。' : '同分按入席顺序决定。'))}
       ${guide('sell','积分换算',expanded ? '声望按原数计分。每 3 金币得 1 分，最多 8 分。线索 3 条得 4 分，5 条共得 7 分。三港商票加 3 分，建两次官厂加 2 分。请粮扣 2 分。' : '每点声望得 1 分。每 3 金币折 1 分，最多 6 分。至少 3 条线索加 4 分。' + (court ? '曾请调官粮扣 2 分。' : ''))}
       ${newer ? guide('diplomacy','密封使命 · 额外 6 分',`点棋盘右上角「密函」私下拆阅。完成使命且终局返回${home}，另得 6 分。联机时只能查看自己的使命，终局公开。`) : ''}
@@ -1014,7 +1026,7 @@ function boardOverlay(game) {
 }
 
 const goalArt = {
-  imperial:'emperor', seals:'diplomacy', ports:'champa', west:'calicut',
+  receipts:'sell', imperial:'emperor', seals:'diplomacy', ports:'champa', west:'calicut',
   builds:'build', reports:'explore'
 };
 
@@ -1049,6 +1061,7 @@ function voyagePanel(game) {
     <div class="weather-strip">${icon('wind')}<strong>${event.name}</strong><span>${event.text}</span></div>
     <h3>${icon('flag')}共同使命<span>达成 ${finished} / ${tasks.length}</span></h3>
     <ul class="goal-rows">${rows}</ul>
+    ${receiptGoal(game) ? '<p class="goal-note">每船每外港首次售货得 1 张商票，马六甲除外。不同船在同港各算一张。</p>' : ''}
     ${game.version >= 8 && needPorts ? `<p class="goal-note">尚未缔约 · ${unsigned.map(id => PORTS[id].name).join('、')}</p>` : ''}
     ${!game.result ? homewardPanel(game,myShip(game)) + demandPanel(game,myShip(game)) : ''}
     <p class="goal-note">第 8 轮结束时须全部达成。返航只计当时已返回${PORTS[homePort(game)].name}的船队。</p>

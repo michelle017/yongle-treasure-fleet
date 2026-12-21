@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { setTimeout as delay } from 'node:timers/promises';
 import { active, chartRoutes, currentEvent, GOODS, objectives, PORTS, ROLES, returnPlan, score, wind } from './public/game.js';
 import { MISSIONS, MISSION_GUIDES, invitationPorts, relation } from './public/campaign.js';
-import { LEADERS, ROLE_RULES } from './public/leaders.js';
+import { LEADERS, roleRules } from './public/leaders.js';
 import { choices, decisionSeat } from './public/opponent.js';
 import { edictTask } from './public/bulletins.js';
 import { EDICTS, progress } from './public/court.js';
@@ -29,7 +29,7 @@ function overview({game:g,viewerId,code,revision,members}) {
     ? g.players.filter(p => p !== me && p.port === me.port).map(p => p.id) : [];
   return {
     ...room, status:g.result ? 'finished' : decisionSeat(g) === viewerId ? 'your_turn' : 'waiting',
-    mode:g.mode ?? 'standard', round:g.round, activeId:active(g).id, ap:g.ap,
+    version:g.version, mode:g.mode ?? 'standard', round:g.round, activeId:active(g).id, ap:g.ap,
     wind:wind(g), event:currentEvent(g), goals:objectives(g),
     edict:{...EDICTS[g.court.current], task:edictTask(g), progress:progress(g)}, court:g.court,
     invitations:invitationPorts(g).filter(id => relation(g,id).invited), temporary:g.letterInvitation,
@@ -45,7 +45,7 @@ const rules = {
   score:'声望 + 每 3 金 1 分（上限 8）+ 线索 3/5 条 4/7 分 + 三港售货 3 分 + 两次建厂 2 分 + 密函完成并返航 6 分。请粮扣 2 分。',
   diplomacy:'每船每港一次，diplomacy 献礼，pact 免礼。全队同港只计一次，新约下轮生效。邀约同轮同奖。马六甲不算外港。',
   trade:'同港每回合一次 offer，to 为 tradeWith 中的 ID，give 和 take 均需填写，空侧用 {}。仅成交扣提议方 1 点。新手不能使用 promise。保留最后一件复命方物。',
-  ports:PORTS, routes:chartRoutes({version:8}), goods:GOODS, roles:ROLE_RULES, leaders:LEADERS
+  ports:PORTS, routes:chartRoutes({version:9}), goods:GOODS, leaders:LEADERS
 };
 
 // A stateless transport per request. The bearer binds every tool to one AI
@@ -62,7 +62,13 @@ export async function serveMcp(req,res,body,read,play) {
       return {isError:true,content:[{type:'text',text:error.status ? error.message : '行动失败，请重新读取局势'}]};
     }
   });
-  tool('fleet_rules','查看航路、货物、首领、胜负与交易规则。',{},() => rules);
+  tool('fleet_rules','查看航路、货物、首领、胜负与交易规则。',{},() => {
+    const {game} = read();
+    return {...rules, roles:roleRules(game),
+      ...(game?.version >= 9 && game.mode === 'standard' && {
+        receipts:`全队合计至少 ${objectives(game).find(t=>t.key === 'receipts').goal} 张商票。每船每外港首次售货得 1 张，马六甲除外，不同船同港分别计。`
+      })};
+  });
   tool('fleet_state','读取本船密函、全队进度和合法行动 legal。',{},() => overview(read()));
   tool('wait_turn','等到轮到本船、收到报价、终局或超时。',{seconds:z.number().int().min(1).max(25).default(15)},async ({seconds}) => {
     const deadline = Date.now()+seconds*1000;

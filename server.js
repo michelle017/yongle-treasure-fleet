@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serveMcp } from './mcp.js';
 import { computerAction, decisionSeat } from './public/opponent.js';
-import { applyAction, createGame, PORTS } from './public/game.js';
+import { applyAction, createGame, CURRENT_VERSION, PORTS } from './public/game.js';
 
 const PUBLIC = fileURLToPath(new URL('./public/', import.meta.url));
 const THREE = fileURLToPath(new URL('./node_modules/three/build/', import.meta.url));
@@ -238,7 +238,7 @@ export function createApp({ dataDir = resolve(process.env.DATA_DIR ?? '.room-dat
         if (room.members.some(m => m.ai && !m.connected)) throw new HttpError(409,'请先连接或移除待接入的 AI');
         const mode = body.mode ?? 'standard';
         if (!['standard', 'beginner'].includes(mode)) throw new HttpError(400, '未知游戏模式');
-        room.game = createGame(room.members, random, 8, mode);
+        room.game = createGame(room.members, random, CURRENT_VERSION, mode);
       } else {
         if (!room.game?.result) throw new HttpError(409, '本局尚未结束');
         room.game = null;

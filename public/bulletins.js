@@ -103,6 +103,11 @@ export function bulletins(before, game, viewerId = null) {
     const turn = before && wind(before) !== wind(game);
     add('voyage','treasure-ship',`第 ${game.round} 轮 · ${event.name}`,
       (turn ? '季风转向，' : '') + wind(game) + '顺风。' + event.text, before ? 50 : 0);
+    if ([3,6].includes(game.round)) {
+      const tickets = objectives(game).find(t => t.key === 'receipts');
+      if (tickets && !reached(tickets)) add('voyage','sell',`全队还差 ${tickets.goal-tickets.count} 张商票`,
+        '每船在每座外港首次售货得一张。不同船可在同港拿票，马六甲不发票。',65);
+    }
     if (game.round >= 7) {
       const away = game.players.filter(p => !hasReturned(game,p)).length;
       if (away) add('voyage',homePort(game),game.round === 8 ? '最后一轮 · 务必返航' : '还有两轮 · 安排返航',

@@ -4,7 +4,7 @@ import { active, applyAction, createGame, describe, homewardRoute, returnPlan, s
 import { DEMAND_DECKS, MISSIONS, missionDone } from '../public/campaign.js';
 import { bulletins } from '../public/bulletins.js';
 
-const fresh = (size=2) => createGame(Array.from({length:size},(_,id)=>({id,name:String(id)})),()=>0);
+const fresh = (size=2) => createGame(Array.from({length:size},(_,id)=>({id,name:String(id)})),()=>0,8);
 const act = (g,type,params={}) => applyAction(g,active(g).id,{type,...params});
 const pick = g => act(g,'choose-mission',{mission:active(g).missionChoices[1]});
 

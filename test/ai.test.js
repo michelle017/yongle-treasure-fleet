@@ -97,6 +97,11 @@ test('Streamable HTTP 客户端与真人同局，隔离密函、座次、版本�
   assert.ok(!JSON.stringify(start).includes(ai.bearer.split('.')[1]));
   assert.ok(!start.game.players[1].missionChoices);
   const state = await call('fleet_state');
+  assert.equal(state.version,9);
+  assert.equal(state.goals.find(g=>g.key==='receipts').goal,2);
+  const rules = await call('fleet_rules');
+  assert.match(rules.receipts,/至少 2 张/);
+  assert.match(rules.roles[2],/2 金币/);
   assert.ok(!state.players[0].missionChoices);
   assert.equal(state.letters.length,2);
   assert.equal(state.legal.length,0);

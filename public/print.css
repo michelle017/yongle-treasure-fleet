@@ -271,3 +271,23 @@ header p span { font:700 14pt var(--song); color:var(--ink); }
 .quick-card thead { background:#194541; color:#fff0cc; }
 
 .quick-card section { box-shadow:inset 1mm 0 var(--suit); }
+
+/* Page 20 stays intact beside the board. */
+.strategy-sheet { color:var(--ink); font-size:10pt; }
+.strategy-sheet article, .strategy-head {
+  display:grid; grid-template-columns:62mm 33mm 96mm 1fr; align-items:center;
+}
+.strategy-head { background:var(--ink); color:#ffebc7; height:10mm; font:700 12pt var(--song); }
+.strategy-head span { padding-left:3mm; }
+.strategy-head span:first-child { padding-left:6mm; }
+.strategy-sheet article { height:30mm; border-bottom:.25mm solid #cba566; box-shadow:inset 1.2mm 0 var(--suit); }
+.strategy-sheet article:nth-child(even) { background:#fbf4e4; }
+.strategy-sheet article > * { padding:0 3mm; }
+.strategy-sheet article p { line-height:1.48; }
+.strategy-role { display:flex; align-items:center; gap:1mm; }
+.strategy-role img { width:20mm; height:24mm; object-fit:contain; }
+.strategy-role h3 { font-size:13pt; margin:0 0 1mm; color:var(--suit); }
+.strategy-role p { font-size:9pt; }
+.strategy-letters span { display:block; font:700 11pt/1.85 var(--song); }
+.strategy-sheet strong { color:var(--red); font-size:11.5pt; }
+.strategy-sheet footer { display:flex; align-items:center; gap:5mm; height:14mm; font-size:10pt; padding-left:3mm; }
