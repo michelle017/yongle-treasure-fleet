@@ -148,6 +148,31 @@ const invitationTiles = INVITATION_REGIONS.map((ports, index) => `<div class="in
   </article>`).join('')}
 </div>`).join('');
 
+// Put each vignette beside the matching existing component. No deck or counters.
+const stories = [
+  ['第 1–2 轮　·　放在马六甲旁','满剌加建厂','build','船队靠岸，先立仓廒，还是赶造船具？',
+    '在马六甲建设时，照常付 2 金币，船匠付 1 金币。放一枚官厂，选一种奖赏。',
+    '修造船具得 2 声望。若改建粮仓，得 1 声望和 2 补给，补给上限 8。两者都算一次建厂。',
+    ['修造 · 2 声望','或','粮仓 · 1 声望和 2 补给']],
+  ['第 5 轮起　·　放在远洋求购牌旁','商会换市','sell','商船送来新货单，回航之前还赶得上吗？',
+    '照常换市。把这张提示压在新翻出的远洋求购牌下，露出下沿。以求购牌所示的港口和货物为准。',
+    '每船首次在该港卖出指定货物，除原有 2 金币外再领 2 声望。照常放交货标记。近海求购只加 2 金币。',
+    ['远洋首单 · 2 金币','再得','2 声望']],
+  ['第 5 轮起　·　放在西部常规邀约旁','西洋诸国来朝','diplomacy','使节携国书候船，要为他们留出粮水吗？',
+    '应最后一期西部常规邀约缔约时，照常领取缔约与邀约奖励。可以同时花 2 补给迎使同行，另得 2 声望。',
+    '献礼和免礼都可选，同轮各船均可迎使。邀约收起时一同收起本卡。临时邀约不适用。',
+    ['照常缔约','或','迎使 · 2 补给换 2 声望']],
+  ['第 7–8 轮　·　放在事件牌旁','季风突变','treasure-ship','风浪压舷，保住货物，还是减载赶路？',
+    '每船每回合第一次航行，先照常算航费和天气，再多交 1 补给。也可交回 1 件货，免交这额外的 1 补给。',
+    '例如风平浪静时从苏门答腊回马六甲，交 2 补给，或交 1 补给和 1 件货。卸货不算售货。记得留下复命方物。',
+    ['首航多交 1 补给','或','卸下 1 件货']]
+];
+const chapterCards = `<div class="tabletop chapters">${stories.map(([when,name,art,line,rule,note,options])=>`
+  <article class="cut"><header>${product(art)}<div><small>${when}</small><h3>${name}</h3></div></header>
+    <strong>${line}</strong><p>${rule}</p><p>${note}</p>
+    <footer><span>${options[0]}</span><b>${options[1]}</b><span>${options[2]}</span></footer>
+  </article>`).join('')}</div>`;
+
 const directions = [
   ['01','缔约落印','leader-calicut','新印放牌外，轮末推入',
     '每船每港限一次。献礼或免礼后，把一枚本船印放在首领卡下沿外侧。轮末推入卡上对应的印位。印位上已有印才算友港，补给 +1。',
@@ -241,7 +266,7 @@ const roleGuide = `<div class="strategy-sheet">
 </div>`;
 
 kit.innerHTML = [
-  page(1, '航海棋盘', '第十版 · A4 横向 · 按实际大小打印', printMap + roundTrack + `<p class="board-note">${HISTORY}从刘家港出发，船棋放在对应港口。</p>`),
+  page(1, '航海棋盘', '第十一版 · A4 横向 · 按实际大小打印', printMap + roundTrack + `<p class="board-note">${HISTORY}从刘家港出发，船棋放在对应港口。</p>`),
   page(2, '角色卡与速查卡', '沿外框裁切', `<div class="card-grid">${[...roles, ...references].join('')}</div>`),
   page(3, '季风事件卡', '六张 · 同一纸面单面打印', `<div class="card-grid">${eventCards.join('')}${card('reference', '事件提示', symbol('letter'), '临时邀约',
     '<p>仅标准模式。摆出「来信已用」标记。第 2 轮从海峡、第 3–4 轮从印度洋、第 5–6 轮从西部未展示的牌中抽 1 张，压在事件牌旁。同轮同奖，探索可免礼。轮末将邀约退回牌库，保留标记。</p>')}${card('reference', '事件提示', symbol('wind'), '抽牌',
@@ -251,7 +276,7 @@ kit.innerHTML = [
     <div class="flat-row"><span>平面船棋<br>海图或停泊卡</span>${flatShips}</div><div class="calibration">打印校准 · 两端间距 50 mm</div>`),
   page(6, '五色船印与港口凭证', '每人按角色裁一套 · 左侧待用，右侧已得', shipSets + '<p class="board-note">每套含 8 枚船印、2 枚官厂、复命与请粮各 1 枚、2 枚交货标记、8 条线索和 7 张商票。交货标记放在求购卡对应角色格。已得线索、商票放手边。马六甲不发商票。</p>'),
   page(7, '公库 · 金币与声望', '金色用于交易 · 青色用于计分 · 按面值找换', treasury + '<p class="board-note">金币、声望各 60 枚。可先裁每排左侧 6 枚，按需补裁。分别放在公库两侧，同类筹码可随时等额找换。终局先比总分，同分时保留实有金币比较。</p>'),
-  page(8, '开局与规则', '2–5 人 · 八轮', setup + `<div class="court-note"><strong>永乐朝廷 · 第 10 页</strong>　将皇帝卡放在棋盘旁，新手固定立厂、通使、进呈，前诏未成仍按顺序。标准按牌顶分支。航行和港口行动各花 1 点。返回刘家港后可留港结束回合。全队进度从开局累计，外港指马六甲之外的七个海外港口。到期由末位玩家按皇帝卡批复，摆放御印，发放赏赐。第三诏要求 1/2/2/3 支船各自复命，声望在行动时发放。请粮见官粮卡。</div>` + rules + '<p class="board-note">港口纪事依据上海中国航海博物馆《郑和船队七次下西洋》改写。诏令任务、商品、数值和八轮顺序为游戏设计。</p>'),
+  page(8, '开局与规则', '2–5 人 · 八轮 · 标准局另摆第 21 页提示卡', setup + `<div class="court-note"><strong>永乐朝廷 · 第 10 页</strong>　将皇帝卡放在棋盘旁，新手固定立厂、通使、进呈，前诏未成仍按顺序。标准按牌顶分支。航行和港口行动各花 1 点。返回刘家港后可留港结束回合。全队进度从开局累计，外港指马六甲之外的七个海外港口。到期由末位玩家按皇帝卡批复，摆放御印，发放赏赐。第三诏要求 1/2/2/3 支船各自复命，声望在行动时发放。请粮见官粮卡。</div>` + rules + '<p class="board-note">港口纪事依据上海中国航海博物馆《郑和船队七次下西洋》改写。诏令任务、商品、数值和八轮顺序为游戏设计。</p>'),
   page(9, '行动与道具卡', '行动时选择相应卡牌 · 沿外框裁切', `<div class="card-grid">${actionCards.join('')}</div>`),
   page(10, '大明永乐 · 皇帝与诏令卡', '新手固定用「立厂满剌加」「通使西洋」「进呈方物」 · 标准看牌顶条件', `<div class="card-grid">${courtCards}</div>`),
   page(11, '列国首领', '每船每港一次 · 献礼或免礼均花 1 行动点 · 全队免礼只看轮初友港', `<div class="card-grid">${leaders}</div>`),
@@ -271,7 +296,8 @@ kit.innerHTML = [
   page(18, '商会求购 · 仅标准', '近海、远洋分叠洗混 · 第 1、5 轮各翻一张 · 换市时弃旧牌并收回交货标记',
     `<div class="card-grid">${demandCards}</div>`),
   page(19, '随船速查卡', '单面打印 · 每人一条 · 沿实线剪下，沿虚线向后对折粘合 · 行动面朝上', quickCards),
-  page(20, '角色制胜秘籍', '全桌共用 · 无需裁切 · 按本局密函与邀约灵活选路', roleGuide)
+  page(20, '角色制胜秘籍', '全桌共用 · 无需裁切 · 按本局密函与邀约灵活选路', roleGuide),
+  page(21, '永乐纪事 · 仅标准局', '第十一版 · 情节为游戏演绎 · 随原行动结算，不另花行动点 · 无需洗牌', chapterCards)
 ].join('');
 
 paintIcons(kit);

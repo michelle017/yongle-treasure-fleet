@@ -1,5 +1,5 @@
 // Compare confirmed snapshots, never UI renders. Each item links to its live detail panel.
-import { active, GOODS, currentEvent, describe, factoryActive, hasReturned, homePort, objectives, PORTS, wind } from './game.js';
+import { chapter, farOrder, active, GOODS, currentEvent, describe, factoryActive, hasReturned, homePort, objectives, PORTS, wind } from './game.js';
 import { campaign, LETTER_REWARD, missionDone, relation } from './campaign.js';
 import { EDICTS, progress, TRIBUTES } from './court.js';
 import { allies, council, LEADERS } from './leaders.js';
@@ -100,6 +100,7 @@ export function bulletins(before, game, viewerId = null) {
 
   if (newRound && !game.result) {
     const event = currentEvent(game);
+    const story = chapter(game);
     const turn = before && wind(before) !== wind(game);
     add('voyage','treasure-ship',`第 ${game.round} 轮 · ${event.name}`,
       (turn ? '季风转向，' : '') + wind(game) + '顺风。' + event.text, before ? 50 : 0);
@@ -110,20 +111,24 @@ export function bulletins(before, game, viewerId = null) {
     }
     if (game.round >= 7) {
       const away = game.players.filter(p => !hasReturned(game,p)).length;
-      if (away) add('voyage',homePort(game),game.round === 8 ? '最后一轮 · 务必返航' : '还有两轮 · 安排返航',
+      if (away && story) add('voyage',story.art,story.name + (game.round === 8 ? ' · 最后一轮' : ' · 还有两轮'),
+        '本轮首航多耗 1 补给，也可卸 1 件货。返航后复命另留 1 点。',80);
+      else if (away) add('voyage',homePort(game),game.round === 8 ? '最后一轮 · 务必返航' : '还有两轮 · 安排返航',
         `还有 ${away} 支船队未回${home}。终局仅返航者争胜，复命另需 1 点。`,80);
     }
   }
   if (game.demand && !game.result && (!before || game.demand[0] !== before.demand?.[0])) {
     const orders = game.demand.map(id => PORTS[id].name + '求购' + GOODS[PORTS[id].gift]);
     add('voyage','sell', game.round < 5 ? '商会求购 · 第 1–4 轮' : '商会换市 · 第 5–8 轮',
-      orders.join('、') + '。每船每港首次交货多得 2 金币。', before ? 60 : 0);
+      orders.join('、') + '。每船每港首次交货多得 2 金币。' + (farOrder(game) ? '远洋首单另得 2 声望。' : ''), before ? 60 : 0);
   }
   if (campaign(game) && !game.result) {
     const open = game.invited.filter(id => relation(game,id).invited);
     const changed = !before || game.invited.some((id,i) => before.invited[i] !== id);
     if (changed && open.length) {
-      add('invitations','diplomacy',before ? '列国发来新邀约' : '本期列国邀约',names(open) + '。应邀可获额外声望。',60);
+      const story = game.round === 5 && chapter(game);
+      if (story) add('invitations',story.art,story.name,names(open) + '发出邀约。' + story.text,70);
+      else add('invitations','diplomacy',before ? '列国发来新邀约' : '本期列国邀约',names(open) + '。应邀可获额外声望。',60);
     }
     if (game.letterInvitation && before?.letterInvitation !== game.letterInvitation) {
       add('invitations','diplomacy',PORTS[game.letterInvitation].name + ' · 临时邀约',

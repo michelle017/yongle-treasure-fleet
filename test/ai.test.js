@@ -97,9 +97,11 @@ test('Streamable HTTP 客户端与真人同局，隔离密函、座次、版本�
   assert.ok(!JSON.stringify(start).includes(ai.bearer.split('.')[1]));
   assert.ok(!start.game.players[1].missionChoices);
   const state = await call('fleet_state');
-  assert.equal(state.version,10);
+  assert.equal(state.version,11);
   assert.equal(state.goals.find(g=>g.key==='receipts').goal,2);
   const rules = await call('fleet_rules');
+  assert.match(rules.chapters,/granary/);
+  assert.equal(state.chapter.name,'满剌加建厂');
   assert.match(rules.receipts,/至少 2 张/);
   assert.match(rules.roles[2],/2 金币/);
   assert.match(rules.repair,/船匠/);
@@ -137,6 +139,14 @@ test('Streamable HTTP 客户端与真人同局，隔离密函、座次、版本�
     turn = await call('fleet_state');
     assert.equal(turn.round,round);
     assert.equal(turn.status,'your_turn');
+    if(round===2) {
+      const granary=turn.legal.find(m=>m.action.variant==='granary');
+      const ship=turn.players[1];
+      turn=await play(turn.revision,granary.action);
+      assert.equal(turn.ap,2);
+      assert.equal(turn.players[1].builds,ship.builds+1);
+      assert.equal(turn.players[1].fame,ship.fame+1);
+    }
     const end = turn.legal.find(m => m.action.type === 'end');
     turn = await play(turn.revision,end.action);
     revision = turn.revision;

@@ -1,6 +1,6 @@
-import { active, cargoCount, describe, receiptGoal, neighbors, PORTS, returnPlan, DEPARTURE_PORT } from './game.js';
+import { canHost, chronicles, envoyPort, farOrder, squall, active, cargoCount, describe, receiptGoal, neighbors, PORTS, returnPlan, DEPARTURE_PORT } from './game.js';
 import { EDICTS, TRIBUTES } from './court.js';
-import { MISSION_GUIDES, relation } from './campaign.js';
+import { MISSION_GUIDES, missionDone, relation } from './campaign.js';
 import { allies, portGoal } from './leaders.js';
 
 export const decisionSeat = game => game && !game.result ? game.offer?.to ?? active(game).id : null;
@@ -18,7 +18,10 @@ export function choices(game, id) {
   if (p.id !== id) return [];
   const actions = p.missionChoices ? p.missionChoices.map(mission => ({type:'choose-mission',mission})) : [
     ...(game.version >= 10 && p.role === 4 ? game.players.map(ship=>({type:'repair',to:ship.id})) : []),
-    ...neighbors(p.port,game).map(port => ({type:'sail',port})),
+    ...(chronicles(game) && game.round <= 2 ? [{type:'build',variant:'granary'}] : []),
+    ...(canHost(game,p.port) ? ['pact','diplomacy'].map(type=>({type,variant:'envoy'})) : []),
+    ...neighbors(p.port,game).flatMap(port => [{type:'sail',port},
+      ...(squall(game) ? Object.keys(p.cargo).map(good=>({type:'sail',variant:'lighten',port,good})) : [])]),
     ...['build','explore','pact','diplomacy','buy','resupply','relief','end'].map(type => ({type})),
     ...Object.keys(p.cargo).map(good => ({type:'sell',good})),
     ...(EDICTS[game.court.current].goods ? TRIBUTES : [undefined]).map(good => ({type:'report',good}))
@@ -78,7 +81,7 @@ export function computerAction(game) {
   if (game.offer) return tradeReply(game);
   const p = active(game);
   const moves = choices(game,p.id);
-  const can = (type,port) => moves.find(m => m.action.type === type && (!port || m.action.port === port))?.action;
+  const can = (type,port) => moves.find(m => !m.action.variant && m.action.type === type && (!port || m.action.port === port))?.action;
   const count = game.players.length;
   const end = {type:'end'};
   if (p.missionChoices) {
@@ -108,17 +111,19 @@ export function computerAction(game) {
   }
 
   const plan = returnPlan(game,p);
-  const spare = plan.spare - Math.ceil(Math.max(0,plan.supplies - p.supplies) / 3);
+  const light = moves.filter(m => m.action.variant === 'lighten' && !m.lastTribute);
+  const spare = plan.spare - Math.ceil(Math.max(0,plan.supplies - p.supplies - Number(light.length > 0)) / 3);
   const hasGift = TRIBUTES.some(g => p.cargo[g]);
   const needGift = !hasGift && (game.round < 6 || EDICTS[game.court.current].goods);
   const sell = moves.filter(m => m.action.type === 'sell' && !m.lastTribute)
     .sort((a,b) => b.price - a.price)[0]?.action;
   // If a resupply action would cost the report, request free relief first.
-  const sail = next => can('sail',next) || (plan.spare <= 0 && can('relief')) ||
+  const sail = next => (plan.supplies > p.supplies && light.find(m=>m.action.port === next)?.action) ||
+    can('sail',next) || (plan.spare <= 0 && can('relief')) ||
     can('resupply') || can('relief') || sell || end;
   const home = () => sail(plan.route[1]);
   const explore = can('explore');
-  const gift = moves.find(m => m.action.type === 'diplomacy' && !m.lastTribute)?.action;
+  const gift = moves.find(m => m.action.type === 'diplomacy' && !m.action.variant && !m.lastTribute)?.action;
   const pact = can('pact') || gift;
   const buy = can('buy');
   const build = can('build');
@@ -142,6 +147,49 @@ export function computerAction(game) {
       take.supplies || (spare > 0 && (tradeHere || (demandHere && take.good === PORTS[at].gift))));
     if (idea) return idea.action;
   }
+  if (chronicles(game) && game.round >= 5) {
+    const west = envoyPort(game);
+    const order = farOrder(game);
+    const welcome = moves.find(m=>m.action.variant === 'envoy' && !m.lastTribute);
+    const receipts = game.players.reduce((sum,ship)=>sum+ship.markets.length,0);
+    const short = receipts < receiptGoal(game);
+    if (short && spare > 0 && sell && !p.markets.includes(at) && at !== 'melaka' &&
+        (!p.markets.length || (merchant && !invited))) return sell;
+    // Five captains need six ports. A fleet carrying a western letter
+    // should leave Calicut to a nearer ship while a sixth port is missing.
+    const distantLetter = ['gulf','redsea','passage','survey'].includes(mission);
+    const scout = count === 5 && signedPorts.size < portGoal(count) && (distantLetter || !signedPorts.has('champa') && !merchant);
+    if (at === 'calicut' && !scout && !signedPorts.has(at) && !p.diplomacy.includes(at) && spare >= 1 && pact) return pact;
+    const special = moves.find(m=>m.action.type==='sell' && m.fame && !m.lastTribute);
+    // Only risk the report when the fleet can afford it and our letter doesn't require it.
+    const flexible = !['market','pilots'].includes(mission) &&
+      game.players.filter(ship=>ship.id!==p.id && (ship.reported || returnPlan(game,ship).spare >= 1)).length >= Math.ceil(count/2);
+    if (welcome && (signedPorts.size >= portGoal(count)-1 || p.supplies+1 >= plan.supplies) && spare >= 1 && (p.supplies >= plan.supplies+2 || spare >= 2 ||
+        (flexible && !p.relief && p.supplies+1 >= plan.supplies))) return welcome.action;
+    if (special && !(scout && at === 'calicut') && spare >= 1 && !(pact && !signedPorts.has(at) && signedPorts.size < portGoal(count) && spare === 1)) return special.action;
+    if (spare > 0 && pact && !signedPorts.has(at) && signedPorts.size < portGoal(count) &&
+        ['hormuz','adan','mogadishu'].includes(at)) return pact;
+    if (at === west && spare >= 1 && pact) return pact;
+    if (at === west && invited && !pact && !visited(at) && spare >= 2 && explore) return explore;
+    // Protect an early report when the letter is secured. Don't abandon
+    // outstanding shared work or ignore a lucrative local audience.
+    if (spare >= 3 && spare <= 4 && hasGift && missionDone({...p,reported:true}) &&
+        signedPorts.has('calicut') && signedPorts.size >= portGoal(count) && (!invited || !pact) &&
+        !short &&
+        (!EDICTS[game.court.current].map || p.discoveries.filter(id=>id!=='melaka').length>=2)) return home();
+    if (at === 'adan' && west === 'mogadishu' && !visited(west) && spare >= 4 &&
+        relation(game,west).invited && p.diplomacy.includes(at)) return sail(west);
+    if (at === 'calicut' && (!short || p.markets.length) && !['gulf','redsea','passage'].includes(mission) &&
+        (count < 5 || signedPorts.has('champa') || signedPorts.size >= 5) &&
+        !visited('adan') && !visited('hormuz') && (p.diplomacy.includes(at) || !invited)) {
+      const ready = id => id === 'adan' ? p.discoveries.filter(k=>k!=='melaka').length >= 2 : p.markets.length >= 2;
+      if (order === 'hormuz' && buy && !p.cargo.porcelain && spare >= 5 && (hasGift || order===west)) return buy;
+      if (order !== at && order !== 'mogadishu' && spare >= 4 && p.cargo[PORTS[order].gift] &&
+          (TRIBUTES.some(g=>p.cargo[g] > Number(g===PORTS[order].gift)))) return sail(order);
+      if (west !== 'mogadishu' && relation(game,west).invited &&
+          spare >= (ready(west) ? 4 : 5) && (flexible || spare >= 5)) return sail(west);
+    }
+  }
   if (game.round >= 5 && spare <= 0) return home();
   if (game.round >= 5 && needGift && TRIBUTES.includes(PORTS[at].good) && buy) return buy;
   if (game.round >= 6 && EDICTS[game.court.current].map &&
@@ -160,6 +208,7 @@ export function computerAction(game) {
     return sail('melaka');
   }
   if (at === 'melaka') {
+    if (game.round <= 2 && build && p.supplies <= 3 && !p.builds && chronicles(game)) return {type:'build',variant:'granary'};
     if (game.round <= 2 && build && (!p.builds || mission === 'provision' || (p.role === 4 && game.round === 1))) return build;
     if (pact && (!signedPorts.has(at) || !visited('champa'))) {
       if (!merchant && mission !== 'passage' && p.cargo.silk > 1) return gift || pact;

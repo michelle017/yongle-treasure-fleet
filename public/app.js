@@ -5,7 +5,7 @@ import { campaign, fixedOrder, DEMAND_BONUS, hasChampaRoute, INVITATION_REGIONS,
 import { EXCHANGE_REPLIES, exchangeCost } from './exchange.js';
 import { LEADERS, roleRules, roleTip, council, signed, allies, requirement, award, returnsGold } from './leaders.js';
 import {
-  GOODS, PORTS, DEPARTURE_PORT, hasDeparture, hasReturned, homePort, ROLES, currentEvent, active, applyAction, cargoCount, createGame, CURRENT_VERSION, receiptGoal,
+  canHost, chapter, chronicles, envoyPort, farOrder, squall, GOODS, PORTS, DEPARTURE_PORT, hasDeparture, hasReturned, homePort, ROLES, currentEvent, active, applyAction, cargoCount, createGame, CURRENT_VERSION, receiptGoal,
   buildCount, factoryActive, describe, neighbors, objectives, returnPlan, score, scoreParts, soleTreaties, wind
 } from './game.js';
 import { EDICTS, HISTORY, SCENARIO, TRIBUTES, VOYAGES, foreignCharts, progress, sealCount } from './court.js';
@@ -322,6 +322,7 @@ function relationsText(game, id) {
   if (!campaign(game)) return '';
   const status = relation(game, id);
   return [
+    canHost(game,id) && `可迎使同行`,
     status.invited && `邀约 +${invitationValue(id, game)} 声望 · 探索可免礼`,
     (status.closing || game.letterInvitation === id) && '本轮末截止',
     status.allied && '友港补给 +1',
@@ -367,6 +368,7 @@ function invitationPanel(game) {
   return dispatch('invitations', '列国邀约', `${icon('compass')}第 ${game.round} 轮 · ${next ? '第 ' + next + ' 轮换港' : '持续至终局'}`, 'diplomacy', `
     <h3>${icon('letter')}各港国书<span>${remaining ? '开放 ' + remaining + ' / ' + invited.length : '本期已结束'}</span></h3>
     <div class="invite-cards">${cards}</div>
+    ${canHost(game,envoyPort(game)) ? `<p class="invite-note">西洋诸国来朝 · 应${PORTS[envoyPort(game)].name}之邀时，可多付 2 补给，多得 2 声望。</p>` : ''}
     <p class="invite-note">${fixedOrder(game) ? '每港首次有人应邀，该轮结束才收牌。同轮缔约的船都得全额奖励。' : '本阶段各港首位缔约者额外得赏。'}邀约开放时，探索过该港即可免礼。</p>
   `);
 }
@@ -589,7 +591,7 @@ function demandPanel(game, ship) {
     const port = PORTS[id];
     const claimed = ship.demandSales.includes(id);
     return `<button type="button" data-jump-port="${id}" data-market>
-      ${piece(port.gift)}<span><strong>${port.name}</strong><small>${GOODS[port.gift]} · ${claimed ? '已领赏' : '+' + DEMAND_BONUS + ' 金'}</small></span>${icon('arrow')}
+      ${piece(port.gift)}<span><strong>${port.name}</strong><small>${GOODS[port.gift]} · ${claimed ? '已领赏' : '+' + DEMAND_BONUS + ' 金' + (id === farOrder(game) ? ' · +2 声望' : '')}</small></span>${icon('arrow')}
     </button>`;
   }).join('');
   return `<h3>${icon('coin')}商会求购<span>${game.round < 5 ? '第 5 轮换市' : '第 8 轮末截止'}</span></h3>
@@ -613,7 +615,8 @@ function homewardPanel(game, player) {
     <p>${plan.route.map(id => PORTS[id].name).join(' → ')}</p>
     <span>全程还剩 ${plan.available} 点 · 预计耗 ${plan.supplies} 补给${shortage ? ` · <b class="short">差 ${shortage} 份</b>` : ''}</span>
     ${needs.length ? `<b class="short">${needs.join(' · ')}</b>` : ''}
-    <small>按连续航行、后续风平浪静估算，补给行动另计。</small>
+    ${chronicles(game) && plan.spare <= 1 && plan.spare >= 0 ? `<b class="short">${plan.spare ? '只余 1 点机动，补给也要花 1 点。' : '再停留 1 点，就赶不上复命。'}</b>` : ''}
+    <small>按连续航行、后续风平浪静估算${chronicles(game) ? '，含沿途季风，未扣卸货' : ''}，补给行动另计。</small>
   </section>`;
 }
 
@@ -644,13 +647,21 @@ function portPreview(game, travel, interactive) {
   }
   const returning = selected === DEPARTURE_PORT;
   const cost = (returning ? '返航' : '启航') + ' · ' + travel.detail;
+  const storm = travel.route && squall(game);
+  const cargo = storm ? Object.keys(player.cargo) : [];
+  const options = cargo.map(good=>{
+    const alt = describe(game,{type:'sail',port:selected,variant:'lighten',good});
+    return `<button class="chapter-option" data-action="sail" data-variant="lighten" data-good="${good}"${interactive && alt.enabled ? '' : ' disabled'}>
+      ${piece(good)}<span>${alt.detail}${alt.lastTribute ? '<strong>将卸下最后一件复命方物</strong>' : ''}</span></button>`;
+  }).join('');
   return `<div class="route-preview">${renderAsset('junk-' + player.role)}${PORTS[player.port].name}${icon('arrow')}<strong>${port.name}</strong></div>
     <p class="port-note">${port.story}</p>
     ${returning ? '<p>抵港后复命另需 1 行动点。</p>' : harborGoods(port) + audience(game, selected, false)}
-    ${!returning && game.demand?.includes(selected) ? `<p class="order-note">商会求购${GOODS[port.gift]} · ${player.demandSales.includes(selected) ? '本船已领赏' : '首次交货 +' + DEMAND_BONUS + ' 金币'}</p>` : ''}
+    ${!returning && game.demand?.includes(selected) ? `<p class="order-note">商会求购${GOODS[port.gift]} · ${player.demandSales.includes(selected) ? '本船已领赏' : '首次交货 +' + DEMAND_BONUS + ' 金币' + (selected === farOrder(game) ? ' · +2 声望' : '')}</p>` : ''}
     ${player.missionChoices ? '<button class="utility primary sail-button" type="button" data-modal="mission">首航前先选密函</button>' :
       travel.route ? `<button type="button" class="utility primary sail-button" data-action="sail"${!interactive || !travel.enabled ? ' disabled' : ''}>
-      ${icon('sail')}${travel.enabled ? cost : travel.reason}</button>` : '<p class="port-warning">只能沿航线移动到相邻港口。</p>'}`;
+      ${icon('sail')}${travel.enabled ? cost : storm ? `补给不足 · 需 ${travel.route.cost} 份` : travel.reason}</button>
+      ${storm ? `<aside class="chapter-choice"><b>季风突变</b>首航多耗 1 补给${options ? '，可卸货抵消。' : '，无货可卸。'}${options}</aside>` : ''}` : '<p class="port-warning">只能沿航线移动到相邻港口。</p>'}`;
 }
 
 function portAction(game, type, interactive) {
@@ -671,11 +682,15 @@ function portAction(game, type, interactive) {
   }
   if (type === 'resupply' && info.enabled) detail = `1 金币 · +${Math.min(8-player.supplies,info.amount)} 补给`;
   const ready = interactive && info.enabled;
+  const variant = type === 'build' && chronicles(game) && game.round <= 2 ? 'granary' :
+    ['pact','diplomacy'].includes(type) && canHost(game,player.port) ? 'envoy' : null;
+  const extra = variant && info.enabled && describe(game,{type,variant});
   const warning = info.enabled && info.lastTribute ? '<small class="tribute-warning">将用掉最后一件复命方物</small>' : '';
   return `<button type="button" class="action-card" data-action="${type}"${ready ? '' : ' disabled'}>
     ${artwork}<span><strong>${title}</strong><small>${escape(detail)}</small>${warning}</span>
     <span class="action-cost">${icon('flag')}1 点</span>
-  </button>`;
+  </button>${extra ? `<button type="button" class="chapter-option" data-action="${type}" data-variant="${variant}"${ready && extra.enabled ? '' : ' disabled'}>
+    ${icon(variant === 'granary' ? 'hammer' : 'seal')}<span>${variant === 'granary' ? '或建粮仓 · '+extra.detail : extra.enabled ? `或迎使 · −2 补给 · +${extra.amount} 声望${extra.gold ? ' · +'+extra.gold+' 金' : ''}` : extra.reason}${warning}</span></button>` : ''}`;
 }
 
 function marketBoard(game, interactive) {
@@ -720,6 +735,7 @@ function shipyard(game, interactive) {
         <p>${status}</p>
       </div>
     </div>
+    ${chronicles(game) && game.round <= 2 && player.port === 'melaka' && player.builds < 2 ? '<p class="order-note">满剌加建厂 · 二选一，均算一次建设。</p>' : ''}
     ${portAction(game, 'build', interactive)}`;
 }
 
@@ -732,6 +748,7 @@ function portBusiness(game, interactive) {
   else {
     const actions = council(game) ? ['diplomacy','pact','explore'] : ['diplomacy','explore'];
     content = `${audience(game, selected, true)}
+      ${canHost(game,selected) && !player.diplomacy.includes(selected) ? '<p class="order-note">西洋诸国来朝 · 缔约时可多付 2 补给，多得 2 声望。</p>' : ''}
       <div class="envoy-actions">${actions.map(type=>portAction(game,type,interactive)).join('')}</div>
       ${player.discoveries.includes(selected) ? `<details class="fleet-history"><summary>永乐纪事</summary><p>${VOYAGES[selected]}</p></details>` : ''}`;
   }
@@ -962,6 +979,12 @@ function ruleBook(game) {
       ${guide('junk-1','每回合 3 行动点','依座次轮流行动。航行和港口行动通常每次花 1 点，可自由安排。用完自动交棒，也可提前结束回合。')}
       ${guide('explore','一轮结束',fixed ? '末席行动后，收起本轮已应邀的牌，确认新友港及官厂加成，再揭示下轮事件。第 8 轮末结算。' : '所有船队行动完，市场报价刷新，揭示下一轮事件。第 8 轮末检查共同使命，再比较返航者的积分。')}
       ${link('voyage','查看共同使命')}`],
+    ...(!game || chronicles(game) ? [['book','永乐纪事',`
+      <p>标准局 · 纪事随原行动结算，只选一种，不另花行动点。情节与奖赏为游戏演绎。</p>
+      ${guide('build','第 1–2 轮 · 满剌加建厂','马六甲建厂照常得 2 声望，也可同价建粮仓，改得 1 声望和 2 补给。两者都算建厂。')}
+      ${guide('diplomacy','第 5 轮起 · 西洋诸国来朝','响应最后一期西部常规邀约时，可多付 2 补给，迎使同行，多得 2 声望。献礼和免礼均可，同轮同享。临时邀约不适用。换市后的远洋求购首单还会在 2 金币之外多得 2 声望，每船一次。')}
+      ${guide('treasure-ship','第 7–8 轮 · 季风突变','每船每回合第一次航行，在天气结算后多耗 1 补给。也可卸下 1 件货抵消这份加耗。卸货没有收入，不算售货，小心保留复命方物。')}
+      `]] : []),
     ['anchor','港口行动',`
       ${guide('junk-0','航行 · 只去相邻港口','前四轮向西顺风，后四轮向东顺风。顺风通常耗 1 补给，逆风耗 2。角色和本轮事件可能改变消耗。' + (departure ? `刘家港与${branching ? '占城、' : ''}马六甲双向通航，每次花 1 行动点，减免后至少耗 1 补给。首航也算本回合首次航行。` : ''))}
       ${guide('sell','贸易 · 货舱上限 4 件',`买入本港特产，点货舱格出售外地货物。优先收购按港口标价，其余外来货物基价 3 金币。${fixed ? '本船本回合在同港重复出售同类货物，每件基价递减 1，最低 1 金币。换人恢复原价。' : '同轮同港每售出一件同类货物，后续基价减 1，最低 1 金币。'}${v3 ? '本船首次在第三个不同外港售货，另得 1 金币。' : ''}`)}
@@ -1047,6 +1070,7 @@ const goalArt = {
 
 function voyagePanel(game) {
   const event = currentEvent(game);
+  const story = chapter(game);
   const tasks = objectives(game);
   const finished = tasks.filter(task => task.count >= task.goal).length;
   const treaties = signed(game);
@@ -1074,6 +1098,7 @@ function voyagePanel(game) {
     <ol class="round-course" aria-hidden="true">${track}</ol>
     <p class="course-wind">第 1–4 轮向西顺风　·　第 5 轮起向东顺风</p>
     <div class="weather-strip">${icon('wind')}<strong>${event.name}</strong><span>${event.text}</span></div>
+    ${story && !game.result ? `<p class="chapter-choice"><b>${story.name}</b>${story.text}</p>` : ''}
     <h3>${icon('flag')}共同使命<span>达成 ${finished} / ${tasks.length}</span></h3>
     <ul class="goal-rows">${rows}</ul>
     ${receiptGoal(game) ? '<p class="goal-note">每船每外港首次售货得 1 张商票，马六甲除外。不同船在同港各算一张。</p>' : ''}
@@ -1630,7 +1655,7 @@ async function selectMission(mission) {
   render();
 }
 
-async function perform(type, to) {
+async function perform(type, to, variant, good) {
   const game = gameNow();
   if (!game || mutation) return;
   const isReply = EXCHANGE_REPLIES.includes(type);
@@ -1638,6 +1663,8 @@ async function perform(type, to) {
   if (isReply && view === 'online' && !network) return;
   if (isReply && view === 'solo' && (type === 'cancel-offer' ? game.offer?.from : game.offer?.to) !== '0') return;
   const action = { type, ...(type === 'sail' ? { port: selected } : type === 'sell' ? { good: selectedSale } : {}) };
+  if (variant) action.variant = variant;
+  if (variant === 'lighten') action.good = good;
   if (type === 'repair') action.to = to;
   if (type === 'report') action.good = modal.querySelector('[name=tribute]:checked')?.value;
   if (type === 'report' || type === 'relief') modal.close();
@@ -1827,7 +1854,7 @@ function clicks(event) {
     modal.close();
     render();
   } else if (action) {
-    void perform(action, button.dataset.to);
+    void perform(action, button.dataset.to, button.dataset.variant, button.dataset.good);
   } else if (kind) {
     if (kind === 'lobby') {
       const previousCode = view === 'home' ? routeCode : '';
