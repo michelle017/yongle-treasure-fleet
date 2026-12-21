@@ -661,19 +661,68 @@ function courtPanel(game) {
       <button class="utility" data-modal="help">${icon('book')}游戏规则</button></div>`, seal);
 }
 
-function courtRules(v3) {
-  return `<section><h3>大明永乐 · 郑和下西洋</h3>
-    <p>${HISTORY}${hasDeparture(gameNow()) ? '本局从中国太仓刘家港启程，简化初次出海航段。' : SCENARIO}在各港探索可解锁对应的永乐纪事，点船队头像可回顾。</p>
-    <p class="muted">史料参考 · <a href="https://www.wti.ac.cn/wti/zhls/7351.jhtml" target="_blank" rel="noopener">上海中国航海博物馆提供的航程资料</a></p>
-  </section>
-  <section><h3>永乐帝的三道诏令</h3><ul>
-    <li>点海图左上角的永乐帝查看诏令。皇帝由游戏控制，不占玩家席位。全队共享进度，已完成的建设、外交和探索可追溯到开局。</li>
-    <li><strong>第 2 轮末 · 立厂满剌加</strong>　${EDICTS.base.task}达成后全员补给 +2，最多 8。</li>
-    <li><strong>第 5 轮末</strong>　首诏达成则通使西洋，${EDICTS.envoy.task}否则勘察海道，${EDICTS.survey.task}达成后全员金币 +2。</li>
-    <li><strong>第 6–8 轮 · 回港复命</strong>　第二诏达成则进呈方物，${EDICTS.tribute.task}仅首诏达成则呈报海图，${EDICTS.atlas.task}两诏都未成则将功补过，${EDICTS.amends.task}</li>
-    <li>点永乐帝花 1 行动点复命，${v3 ? '每船限一次，各得 4 声望。至少半数船队须分别满足第三诏条件并复命。' : '全队限一次，呈交者立即获得 3 声望。'}每道诏令在期限末达成得 1 枚御印，「将功补过」得 2 枚。</li>
-    <li><strong>请调官粮</strong>　每船每局限一次，补给剩 0 或 1 时可向皇帝请粮。立即获得 3 补给，不耗行动点，个人总分扣 2 分。</li>
-  </ul></section>`;
+function ruleBook(game) {
+  const v3 = !game || council(game);
+  const newer = !game || campaign(game);
+  const departure = !game || hasDeparture(game);
+  const court = !game || game.court;
+  const guide = (model, title, text, ship = '') => `<div class="rule-line">
+    ${renderAsset(model)}<div><h4>${title}</h4><p>${text}</p></div>${ship}</div>`;
+  const link = (kind, label) => game ? `<button type="button" class="utility" data-modal="${kind}">${label}${icon('arrow')}</button>` : '';
+  const chapters = [
+    ['sail', '开局与回合', `
+      <div class="primer">${renderAsset(departure ? 'liujiagang' : 'melaka')}
+        <div><strong>${departure ? '大明 · 太仓刘家港' : '从马六甲出发'}</strong>
+        <p>${departure ? '首航直达马六甲，不耗行动点和补给。' : '各船队在马六甲集结，选择港口行动或驶往相邻港口。'}</p></div>
+      </div>
+      <div class="kit-strip">
+        <span>${piece('gold')}8 金币</span><span>${renderAsset('resupply')}5 补给</span><span>${piece('silk')}2 丝绸</span>
+      </div>
+      ${guide('role-0','分配船队',v3 ? '随机分配角色，开局物资另计角色加成。第一席先行动，此后每轮先手顺移一席。' : '每轮按入席顺序行动。')}
+      ${guide('junk-1','每回合 3 行动点','依座次轮流行动。航行和港口行动通常每次花 1 点，可自由安排。用完自动交棒，也可提前结束回合。')}
+      ${guide('explore','一轮结束','所有船队行动完，市场报价刷新，揭示下一轮事件。第 8 轮末检查共同使命，再比较返航者的积分。')}
+      ${link('voyage','查看共同使命')}`],
+    ['anchor','港口行动',`
+      ${guide('junk-0','航行 · 只去相邻港口','前四轮向西顺风，后四轮向东顺风。顺风通常耗 1 补给，逆风耗 2。角色和本轮事件可能改变消耗。')}
+      ${guide('sell','贸易 · 货舱上限 4 件',`买入本港特产，点货舱格出售外地货物。优先收购按港口标价，其余外来货物基价 3 金币。同轮同港每售出一件同类货物，后续基价减 1，最低 1 金币。${v3 ? '本船首次在第三个不同外港售货，另得 1 金币。' : ''}`)}
+      ${guide('diplomacy','出使 · 一港各一次',`每船在每港可外交一次、探索一次。外交${v3 ? '可献礼或免礼缔约' : '需交指定礼品'}，得 1 枚印章和声望。探索得 1 条线索和声望。`)}
+      ${guide('resupply','补给 · 上限 8 份',`支付 1 金币获得 3 补给，丰收之年再加 1。马六甲累计建设 2 次后，当地补给加 1。${newer ? '友港补给也加 1，与官厂加成不叠加。' : ''}`)}
+      ${guide('build','建设 · 仅限马六甲',`通常支付 2 金币，获得 2 声望和 1 次建设贡献。每船最多建设 ${v3 ? 2 : 3} 次。`)}
+      ${newer ? guide('buy','同港交换','每回合可向同港船队提议一次，交换商品、补给、金币或外交承诺。对方同意后，发起方花 1 行动点。承诺公开记录，由船长自行履行。') : ''}`],
+    ...(v3 ? [['port',newer ? '出使与邀约' : '列国通使',`
+      ${guide('leader-melaka','献礼或免礼缔约','在「出使」中交一件礼品，或满足首领条件免礼。两种方式都花 1 点，得同一枚印章。免礼少得 1 声望。亚丁、忽鲁谟斯另赠 1 金币。')}
+      ${guide('calicut','哪些港口计入使命','外港指马六甲以外的港口。「全队」条件可借用队友成果，「本船」条件须亲自完成。每港可接待多支船队，共同目标只计一次。古里、忽鲁谟斯、亚丁、木骨都束中至少缔约一港。')}
+      ${newer ? guide('leader-mogadishu','第 1、3、5 轮揭示邀约','每次公开三港。各港本阶段首位缔约者额外获得 3 声望，木骨都束为 4。邀约尚未领取时，探索过该港即可免礼。最后一期持续至终局。') +
+        guide('diplomacy','友港与声望','首次缔约后成为友港，补给加 1。同轮同港再次接待其他船队，缔约声望减 1。每船从第四次缔约起再减 1，基础声望最低为 0。') : ''}
+      ${link('leaders','查看八位首领与条件')}`]] : []),
+    ...(court ? [['seal','永乐诏令',`
+      <p>点海图左上角的永乐帝查看诏令。皇帝由游戏控制，不占席位。全队共享进度，建设、外交和探索从开局累计。</p>
+      ${guide('melaka','第 2 轮末 · 立厂满剌加',EDICTS.base.task + '达成后全员补给加 2，上限 8。')}
+      ${guide('leader-ceylon','第 5 轮末 · 通使或勘察',`首诏达成则通使西洋，${EDICTS.envoy.task}否则勘察海道，${EDICTS.survey.task}达成后全员金币加 2。`)}
+      ${guide('emperor','第 6–8 轮 · 回马六甲复命',`完成第二诏须进呈一件香料、宝石、瓷器、珍珠或乳香。仅完成首诏须亲自探索两个外港，呈报海图并保留线索。两诏均未成，须同一船图物并呈。`)}
+      <p>点永乐帝花 1 行动点复命。${v3 ? '每船限一次，各得 4 声望。至少半数船队须分别满足条件并复命。' : '全队限一次，呈交者立即得 3 声望。'}每道诏令在期限末达成得 1 枚御印，「将功补过」得 2 枚。</p>
+      ${guide('resupply','请调官粮 · 每船每局一次','补给剩 0 或 1 时可向皇帝请粮。立即获得 3 补给，不耗行动点，个人总分扣 2 分。')}
+      ${link('court','查看当前诏令')}`]] : []),
+    ['players','五种角色', ROLES.map((role, i) =>
+      guide('role-' + i, role.name + ' · ' + role.vessel, v3 ? ROLE_RULES[i] : role.text, renderAsset('junk-' + i,'rule-ship'))).join('')],
+    ['star','胜负与计分',`
+      ${guide('melaka','共同使命 · 须全部达成',`${court ? '获得至少 2 枚永乐帝御印。' : '外交印章至少比玩家数多 1 枚，官厂建设次数至少等于玩家数。'}${v3 ? '2、3、4、5 人局分别须缔约 4、5、5、6 个不同港口，含古里或更西至少一港。至少半数船队复命。' : '至少在 3 个港口完成外交。'}第 8 轮末须有超过半数的船队停在马六甲。`)}
+      ${guide('junk-0','个人胜负','共同使命失败，全员落败。成功后，已返航者中积分最高的船队获胜。' + (v3 ? '同分比较独家缔约港数，即只有本船缔约的港口数。仍同分则共享胜利。' : '同分按入席顺序决定。'))}
+      ${guide('sell','积分换算','每点声望得 1 分。每 3 金币折 1 分，最多 6 分。至少 3 条线索加 4 分。' + (court ? '曾请调官粮扣 2 分。' : ''))}
+      ${newer ? guide('diplomacy','密封使命 · 额外 6 分','每船抽一张。完成使命且终局停在马六甲，另得 6 分。联机时只能查看自己的使命，终局公开。') : ''}
+      ${link('voyage','查看本局目标')}`]
+  ];
+  const index = chapters.map(([symbol, title], i) => `<button class="utility" type="button" data-chapter="${i}" aria-controls="chapter-${i}" aria-pressed="${i===0}">${icon(symbol)}${title}</button>`).join('');
+  const pages = chapters.map(([symbol, title, body], i) => `<section id="chapter-${i}" aria-label="${title}"${i ? ' hidden' : ''}>
+    <h3>${icon(symbol)}${title}<span>${i+1} / ${chapters.length}</span></h3>${body}
+    ${court && symbol === 'seal' ? `<details class="fleet-history"><summary>永乐纪事 · 郑和下西洋</summary>
+      <p>${HISTORY}${departure ? '本局从中国太仓刘家港启程，简化初次出海航段。' : SCENARIO}探索可解锁各港纪事，点船队头像回顾。</p>
+      <a href="https://www.wti.ac.cn/wti/zhls/7351.jhtml" target="_blank" rel="noopener">上海中国航海博物馆航程资料</a></details>` : ''}
+    ${!court && !i ? '<p>此房间沿用旧版规则，重开后启用永乐诏令。</p>' : ''}
+  </section>`).join('');
+  return dispatch('rule-book', '游戏规则', `${icon('book')}七海风云 · 2–5 人 · 8 轮`, 'role-3', `
+    <nav aria-label="规则目录">${index}</nav>
+    <div class="rules" tabindex="0" aria-label="章节正文">${pages}</div>`);
 }
 
 function fleetDock(game) {
@@ -698,9 +747,112 @@ function boardOverlay(game) {
     ${fleetDock(game)}${portPanel(game)}${actingDock(game)}`;
 }
 
+const goalArt = {
+  imperial:'emperor', seals:'diplomacy', ports:'champa', west:'calicut',
+  builds:'build', reports:'explore', returned:'melaka'
+};
+
+function voyagePanel(game) {
+  const event = EVENTS[game.event];
+  const tasks = objectives(game);
+  const finished = tasks.filter(task => task.count >= task.goal).length;
+  const track = Array.from({length:8}, (_, i) => {
+    const round = i + 1;
+    const current = round === game.round;
+    return `<li class="${current ? 'now' : round < game.round ? 'past' : ''}">
+      ${current ? renderAsset('junk-' + active(game).role) : round}
+    </li>`;
+  }).join('');
+  const rows = tasks.map(({key, label, count, goal}) => {
+    const marks = Array.from({length:goal}, (_,i) => `<i${i < count ? ' class="filled"' : ''}></i>`).join('');
+    return `<li class="${count >= goal ? 'met' : ''}">
+      ${renderAsset(goalArt[key])}<span>${label}</span>
+      <span class="goal-marks" aria-hidden="true">${marks}</span>
+      <b>${count} / ${goal}</b>
+    </li>`;
+  }).join('');
+  const edict = game.court && EDICTS[game.court.current];
+  const seal = edict && (game.result ? '已批复' : progress(game).every(t => t.count >= t.goal) ? '待批复' : `第 ${edict.due} 轮末批复`);
+  return dispatch('voyage-book', '航程与使命', `${icon('compass')}第 ${game.round} / 8 轮 · ${wind(game)}顺风`, 'junk-0', `
+    <ol class="round-course" aria-hidden="true">${track}</ol>
+    <div class="weather-strip">${icon('wind')}<strong>${event.name}</strong><span>${event.text}</span></div>
+    <h3>${icon('flag')}共同使命<span>达成 ${finished} / ${tasks.length}</span></h3>
+    <ul class="goal-rows">${rows}</ul>
+    <p class="goal-note">第 8 轮结束时须全部达成。返航只计当时停在马六甲的船队。</p>
+    ${edict ? `<button class="action-card" data-modal="court" type="button">
+      ${renderAsset('emperor')}<span><strong>永乐帝 · ${edict.name}</strong><small>${seal}</small></span>${icon('arrow')}
+    </button>` : ''}
+    <div class="modal-buttons">
+      <button type="button" class="utility" data-modal="help">${icon('book')}游戏规则</button>
+      <button type="button" class="utility" data-modal="log">${icon('compass')}航海日志</button>
+    </div>`);
+}
+
+function logFigure({ kind, motion, title }) {
+  const action = motion?.type;
+  const asset = { sail:'treasure-ship', hammer:'build', supply:'resupply', book:'explore',
+    seal:'diplomacy', crate:'buy', coin:'sell' }[kind];
+  if (action === 'report' || title.startsWith('永乐帝批复 · ')) return renderAsset('emperor');
+  if (title === '船队交换') return icon('exchange');
+  if (['buy','sell','build','diplomacy'].includes(action)) return renderAsset(action);
+  return asset ? renderAsset(asset) : icon(kind);
+}
+
+function logPages(game, round) {
+  const entries = round ? game.log.filter(item => item.round === round) : game.log;
+  const pages = entries.map((entry,i) => {
+    const title = entry.kind === 'wind' ? entry.title.replace(`第 ${entry.round} 轮 · `, '') : entry.title;
+    const header = entries[i-1]?.round !== entry.round ?
+      `<h3>${icon('flag')}第 ${entry.round} 轮${entry.round === game.round ? '<span class="report-stamp">本轮</span>' : ''}</h3>` : '';
+    return `<li>${header}<article data-log-round="${entry.round}">
+      <div class="log-token">${logFigure(entry)}</div>
+      <div><strong>${escape(title)}</strong><p>${escape(entry.detail)}</p></div>
+    </article></li>`;
+  }).join('');
+  return pages || '<li class="log-empty">本轮暂无保留记录</li>';
+}
+
+function logCaption(game) {
+  return `${icon('book')}第 ${game.round} 轮 · 近期 ${game.log.length} 条记录`;
+}
+
 function logPanel(game) {
-  return `<ol class="log-list">${game.log.map(({ title, detail, round, kind }) =>
-    `<li>${icon(kind)}<div><strong>${escape(title)}</strong><p>${escape(detail)}</p></div><small>第 ${round} 轮</small></li>`).join('')}</ol>`;
+  const rounds = Array.from({length:8}, (_, i) => i+1);
+  return dispatch('journal', '航海日志', logCaption(game), 'explore', `
+    <nav class="log-index" aria-label="按轮次查看日志">
+      <button type="button" data-round="0" aria-pressed="true">全部</button>
+      ${rounds.map(r => `<button type="button" data-round="${r}" aria-label="第 ${r} 轮" aria-pressed="false"${game.log.some(e => e.round === r) ? '' : ' disabled'}>${r}</button>`).join('')}
+    </nav>
+    <ol class="log-list" aria-label="航海记录，从新到旧" tabindex="0">${logPages(game,0)}</ol>
+    <div class="modal-buttons"><button type="button" class="utility" data-modal="voyage">${icon('compass')}航程与使命</button>
+      <button type="button" class="utility" data-modal="help">${icon('book')}游戏规则</button></div>`);
+}
+
+// Keep the first visible record in place when other players add entries above it.
+function showLogRound(game, round, syncing = false) {
+  const list = modal.querySelector('.log-list');
+  const top = list.getBoundingClientRect().top;
+  const anchor = syncing && list.scrollTop > 0 &&
+    Array.from(list.querySelectorAll('article')).find(node => node.getBoundingClientRect().bottom > top);
+  const offset = anchor && anchor.getBoundingClientRect().top - top;
+  if (syncing) {
+    modal.querySelector('.journal .harbor-view small').innerHTML = logCaption(game);
+    if (round && !game.log.some(e => e.round === round)) round = 0;
+  }
+  for (const button of modal.querySelectorAll('[data-round]')) {
+    const value = Number(button.dataset.round);
+    button.disabled = value > 0 && !game.log.some(e => e.round === value);
+    button.setAttribute('aria-pressed', value === round);
+  }
+  if (!syncing) list.style.setProperty('--page-height', list.clientHeight + 'px');
+  list.innerHTML = logPages(game, round);
+  paintIcons(modal);
+  list.scrollTop = 0;
+  if (anchor) {
+    const record = Array.from(list.querySelectorAll('article')).find(node =>
+      node.dataset.logRound === anchor.dataset.logRound && node.textContent === anchor.textContent);
+    if (record) list.scrollTop = record.getBoundingClientRect().top - list.getBoundingClientRect().top - offset;
+  }
 }
 
 function paintBoard(game) {
@@ -773,13 +925,8 @@ function render() {
       } else openModal('trade');
     }
     if (modal.open && showing === 'log') {
-      const log = modal.querySelector('.log-list');
-      if (log) {
-        const y = log.scrollTop;
-        log.outerHTML = logPanel(game);
-        modal.querySelector('.log-list').scrollTop = y;
-        paintIcons(modal);
-      }
+      const selectedRound = modal.querySelector('[data-round][aria-pressed=true]');
+      showLogRound(game, Number(selectedRound.dataset.round), true);
     }
   }
   paintIcons(screen);
@@ -793,6 +940,93 @@ function maybeShowResult() {
     shownResult=result;
     openModal('result');
   }
+}
+
+const introKey = 'seven-seas:intro-v1';
+let introSeen = false;
+try { introSeen = localStorage.getItem(introKey) === 'seen'; } catch {}
+
+function introduceGame() {
+  if (introSeen || modal.open || !gameNow() || gameNow().result) return;
+  openModal('intro');
+}
+
+function introduction(game) {
+  const departure = hasDeparture(game);
+  const steps = [
+    [departure ? 'liujiagang' : 'melaka', departure ? '从刘家港启航' : '在马六甲集结',
+      departure ? '点「启航」直达马六甲。首航不花行动点，也不耗补给。' : '点港口做生意、出使或补给，也可以驶向相邻港口。'],
+    ['sell', '每回合有 3 个行动点', '点「港口行动」买卖或出使。航行和港口行动通常各花 1 点，用完换人。'],
+    ['explore', '合作完成目标，记得返航', '点顶部轮次查看全队目标。第 8 轮结束时，船队要停在马六甲。']
+  ];
+  return `<section class="dispatch introduction">
+    <header class="intro-chart">
+      <div class="intro-art" aria-hidden="true">
+        <i></i>${renderAsset('junk-2','escort')}${renderAsset('junk-0','flagship')}
+      </div>
+      <div class="intro-story">
+        <small>大明 · 永乐三年（1405）</small>
+        <h2 id="modal-title" tabindex="-1">七海风云</h2>
+        <p>郑和奉永乐帝之命出使西洋。你是随行船长，要带领船队沿途通商，与各国缔约。</p>
+      </div>
+    </header>
+    <div class="port-paper">
+      <h3>${icon('compass')}新手指南<span>2–5 人 · 8 轮</span></h3>
+      <ol>${steps.map(([model, title, text]) => `<li>${renderAsset(model)}<div><strong>${title}</strong><p>${text}</p></div></li>`).join('')}</ol>
+      <div class="intro-win">${icon('star')}<span>声望和金币都能得分。全队未达标则一起落败。<br>全队达标，返航船队中<b>积分最高</b>者获胜。</span></div>
+      <footer>
+        ${view === 'local' ? `<button class="utility" type="button" data-modal="lobby">${icon('players')}联机大厅</button>` :
+          `<button class="utility" type="button" data-modal="help">${icon('book')}完整规则</button>`}
+        <button class="utility primary" type="button" data-close data-enter>进入棋盘${icon('arrow')}</button>
+      </footer>
+    </div>
+  </section>`;
+}
+
+const turnNotice = document.querySelector('#turn-notice');
+let turnTimer;
+let pendingTurn = false;
+
+function clearTurnNotice() {
+  clearTimeout(turnTimer);
+  turnNotice.replaceChildren();
+  pendingTurn = false;
+}
+
+function announceTurn(previous, game) {
+  if (!game || game.result || !previous || previous.result) {
+    clearTurnNotice();
+    return;
+  }
+  const samePlayer = active(previous).id === active(game).id;
+  if (samePlayer && previous.round === game.round) {
+    // Don't leave an outdated port or action count visible after a quick move.
+    if (!pendingTurn && (game.ap !== previous.ap || active(previous).port !== active(game).port)) clearTurnNotice();
+    return;
+  }
+  clearTurnNotice();
+  pendingTurn = samePlayer ? 'again' : 'next';
+  revealTurn();
+}
+
+function revealTurn() {
+  if (!pendingTurn || modal.open || document.hidden) return;
+  const game = gameNow();
+  if (!game || game.result) return clearTurnNotice();
+  const player = active(game);
+  const mine = view === 'online' && room.viewerId === player.id;
+  const cue = pendingTurn === 'again' ? (mine ? '新一轮，继续由你行动' : '新一轮，继续行动') :
+    mine ? '轮到你了' : '轮到下一位船长';
+  pendingTurn = false;
+  turnNotice.innerHTML = `<div class="turn-banner" style="--crew:${sailColors[player.role]}">
+    <div class="turn-portrait">${renderAsset('role-' + player.role)}</div>
+    <div class="turn-copy"><small>第 ${game.round} 轮 · ${cue}</small>
+      <strong>${escape(player.name)}</strong>
+      <span>${ROLES[player.role].name} · ${PORTS[player.port].name}<span class="turn-ap">${game.ap} 行动点</span></span>
+    </div>
+    ${renderAsset('junk-' + player.role,'turn-ship')}
+  </div>`;
+  turnTimer = setTimeout(clearTurnNotice, 2350);
 }
 
 function waitingRoom() {
@@ -810,6 +1044,7 @@ function waitingRoom() {
 }
 
 function modalHTML(kind, tab, code) {
+  if (kind === 'intro') return introduction(gameNow());
   if (kind === 'trade') return tradePanel(gameNow());
   if (kind === 'mission') return missionPanel(gameNow(), tab === 'open');
   if (kind === 'invitations') return invitationPanel(gameNow());
@@ -817,6 +1052,8 @@ function modalHTML(kind, tab, code) {
   if (kind === 'court') return courtPanel(gameNow());
   if (kind === 'menu') {
     return `<h2 id="modal-title">游戏菜单</h2><ul class="game-menu">
+      ${gameNow() ? `<li><button class="utility" data-modal="intro">${icon('compass')}新手指南</button></li>
+        <li><button class="utility" data-modal="voyage">${icon('sail')}航程与使命</button></li>` : ''}
       <li class="rules-entry"><button type="button" class="utility" data-modal="help">${icon('book')}游戏规则${icon('arrow')}</button></li>
       ${campaign(gameNow()) ? `<li><button class="utility" data-modal="mission">${icon('letter')}密封使命</button></li><li><button class="utility" data-modal="trade">${icon('exchange')}船队交换</button></li>` : ''}
       ${council(gameNow()) ? `<li><button type="button" class="utility" data-modal="leaders">${icon('port')}列国首领</button></li>` : ''}
@@ -829,66 +1066,14 @@ function modalHTML(kind, tab, code) {
       ${view === 'local' ? `<li><button type="button" class="utility" data-modal="reset">${icon('reset')}重新开始</button></li>` : ''}
     </ul>`;
   }
-  if (kind === 'voyage') {
-    const game = gameNow();
-    const event = EVENTS[game.event];
-    return `<h2 id="modal-title">航程与使命</h2>
-      <p>第 ${game.round} / 8 轮 · ${wind(game)}顺风</p>
-      ${game.court ? `<button class="utility" data-modal="court">${icon('seal')}永乐帝 · ${EDICTS[game.court.current].name}</button>` : ''}
-      <h3 class="voyage-event">${event.name}</h3><p>${event.text}</p>
-      <ul class="result-tasks">${objectives(game).map(({ label, count, goal, icon: symbol }) =>
-        `<li><span>${icon(symbol)}${label}</span><strong class="${count >= goal ? 'success' : 'warn'}">${count} / ${goal}</strong></li>`).join('')}</ul>
-      <div class="modal-buttons">
-        <button type="button" class="utility" data-modal="help">${icon('book')}游戏规则</button>
-        <button type="button" class="utility" data-modal="log">航海日志</button>
-      </div>`;
-  }
+  if (kind === 'voyage') return voyagePanel(gameNow());
   if (kind === 'fleet-list') return `<h2 id="modal-title">使团船队</h2>${fleetList(gameNow())}`;
-  if (kind === 'log') return `<h2 id="modal-title">航海日志</h2>${logPanel(gameNow())}`;
+  if (kind === 'log') return logPanel(gameNow());
   if (kind === 'fleet') {
     const game = gameNow();
     return fleetDetail(game, game.players.find(player => player.id === inspectedPlayer));
   }
-  if (kind === 'help') {
-    const v3 = !gameNow() || council(gameNow());
-    return `<h2 id="modal-title" tabindex="-1">游戏规则</h2><div class="rules">
-      ${campaign(gameNow()) ? `<section><h3>邀约、交换和密封使命</h3>
-        <ul><li>第 1、3、5 轮各公开三港邀约，本阶段先达成缔约的船队获 3 声望，木骨都束获 4。邀约待领时，探索过该港即可免礼。</li>
-        <li>首约开放友港补给 +1。本轮此港被接待后，再缔约少 1 声望。每船第四次起缔约再少 1 声望，基础最低为 0。</li>
-        <li>同港船队可交换货物、补给和金币，另可附上由船长自行履行的外交承诺。每回合限提一次，同意后发起方花 1 行动点。</li>
-        <li>每船抽一张密封使命。达成且终局在马六甲，另得 6 分。联机只显示自己的使命，终局公开。</li></ul></section>` : ''}
-      ${v3 ? `<section><h3>列国通使</h3>
-        <p>先分头谈妥各港，再带回方物或海图。全队要在古里、忽鲁谟斯、亚丁、木骨都束中至少缔约一港。</p>
-        <ul><li>点港口「出使」，交一件礼品，或满足首领的条件免礼缔约。两者都花 1 点，给同一枚印章。免礼少得 1 声望。亚丁和忽鲁谟斯两港无论哪种方式都回赠 1 金币。</li>
-        <li>「全队」条件可借用队友成果，「本船」条件须亲自完成。外港指马六甲以外的港口。同一港口可接待多支船队，共同目标只计一次。</li></ul>
-        ${gameNow() ? '<button class="utility relief" data-modal="leaders">查看八位首领与条件</button>' : ''}</section>` : ''}
-      ${gameNow() && !gameNow().court ? '<p>此房间沿用旧版规则，重开后启用永乐诏令。</p>' : courtRules(v3)}
-      <section><h3>开局与回合</h3><ul>
-        <li>2–5 人，八轮。各船队${hasDeparture(gameNow()) ? "在中国太仓刘家港登船，首次驶抵马六甲不耗行动点和补给，再开始港口行动。开局携带" : "从马六甲出发，带"} 8 金币、5 补给和 2 件丝绸${v3 ? "（角色加成另计）" : ""}。</li>
-        <li>${v3 ? '从五张角色卡随机分配。第一轮由第一席开始，之后每轮先手顺移一席，再按座次行动。' : '每轮依入席顺序行动，'}每人 3 点，航行和港口行动每次花 1 点。用完自动交棒，也可提前结束回合。</li>
-        <li>所有船队行动完后，刷新市场并揭示下一轮事件。</li>
-      </ul></section>
-      <section><h3>航行与港口行动</h3><ul>
-        <li><strong>航行</strong> · 只能驶往相邻港口。前四轮向西顺风，后四轮向东顺风。顺风通常耗 1 补给，逆风耗 2。</li>
-        <li><strong>贸易</strong> · 买入港口特产，卖出外地货物。货舱最多 4 件。同轮在同港每卖出一件同类货物，其基础售价减 1，最低 1 金币。${v3 ? '本船首次在第三个不同外港售货，另得 1 金币，全局一次。' : ''}</li>
-        <li><strong>补给</strong> · 支付 1 金币，通常获得 3 补给，最多携带 8。丰收年额外获得 1 补给。马六甲累计建设 2 次后，在当地补给也额外获得 1。</li>
-        <li><strong>外交与探索</strong> · 每位玩家在每港各可做一次。${v3 ? "外交任选献礼或免礼缔约，" : "外交交付指定礼品，"}获得 1 枚印章和声望。探索获得 1 条线索和声望。</li>
-        <li><strong>建设</strong> · 只在马六甲进行。通常花 2 金币，获得 2 声望和 1 次建设贡献。每人最多建设 ${v3 ? 2 : 3} 次。</li>
-      </ul></section>
-      <section><h3>第八轮结算</h3><ul>
-        <li>共同使命须同时达成以下各项。
-          <ul>
-            <li>${gameNow() && !gameNow().court ? '外交印章至少比玩家数多 1 枚，官厂建设贡献至少等于玩家数。' : '获得至少 2 枚永乐帝御印。'}</li>
-            <li>${v3 ? '2 / 3 / 4 / 5 人各需缔约 4 / 5 / 5 / 6 个不同港口，含古里或更西至少一港。至少半数复命。' : '完成外交的港口至少有 3 个。'}</li>
-            <li>超过半数的船队返回马六甲。</li>
-          </ul>
-        </li>
-        <li>共同使命成功后，已返航者中积分最高的玩家获胜。${v3 ? '同分比独家缔约港口数，即仅本船与之缔约的港口，仍同分则共享胜利。' : '同分依入席顺序决定。'}</li>
-        <li><strong>积分</strong> · 声望加上金币分与线索分。每 3 金币折 1 分，最多 6 分。至少 3 条线索加 4 分。${campaign(gameNow()) ? '完成密封使命并返航加 6 分。' : ''}</li>
-      </ul></section>
-      <section><h3>五种角色</h3><ul>${ROLES.map((role, i) => `<li><strong>${role.name}</strong> · ${v3 ? ROLE_RULES[i] : role.text}</li>`).join('')}</ul></section>
-    </div>`;
-  }
+  if (kind === 'help') return ruleBook(gameNow());
   if (kind === 'reset') {
     return `<h2 id="modal-title">重新开始</h2><p>当前同屏航程将结束。选择新一局的船队人数。</p>
       <form id="setup-form"><label>船队人数<select name="count">${[2, 3, 4, 5].map((size) => `<option value="${size}"${local.players.length === size ? ' selected' : ''}>${size} 人</option>`).join('')}</select></label>
@@ -932,8 +1117,13 @@ function openModal(kind, tab = 'create', code = '') {
   paintIcons(modal);
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
+  if (kind === 'intro') {
+    introSeen = true;
+    try { localStorage.setItem(introKey, 'seen'); } catch {}
+    modal.querySelector('#modal-title').focus({ preventScroll:true });
+  }
   if (kind === 'help') {
-    modal.querySelector('#modal-title').focus({ preventScroll: true });
+    modal.querySelector('[data-chapter]').focus({ preventScroll: true });
   }
   const miniature = modal.querySelector('[data-model-role]');
   if (miniature) closeMiniature = mountMiniature(miniature, Number(miniature.dataset.modelRole));
@@ -957,7 +1147,8 @@ async function api(action, { code, credential, body } = {}) {
 
 function updateRoom(updated, force = false) {
   if (!force && room && updated.revision <= room.revision && network) return;
-  const before = room?.game ? active(room.game) : null;
+  const previous = room?.game;
+  const before = previous ? active(previous) : null;
   const next = updated.game ? active(updated.game) : null;
   const wasResult = room?.game?.result;
   if (wasResult && updated.game?.result) updated.game.result = wasResult;
@@ -976,6 +1167,8 @@ function updateRoom(updated, force = false) {
   if (newOffer) notice('同港船队发来交易提议');
   network = true;
   render();
+  announceTurn(force ? null : previous, updated.game);
+  if (force || !previous) introduceGame();
 }
 
 function enterRoom(data, credential) {
@@ -1065,6 +1258,7 @@ async function act(action) {
       portTab = 'market';
     }
     render();
+    announceTurn(game, local);
   } catch (error) {
     showError(error.message);
   }
@@ -1097,7 +1291,14 @@ function clicks(event) {
   const button = event.target.closest('button');
   if (!button || button.disabled) return;
   const { port, action, modal: kind, tab, roomCommand: command } = button.dataset;
-  if (button.dataset.letter) {
+  if (button.dataset.chapter !== undefined) {
+    const rules = modal.querySelector('.rules');
+    for (const tab of modal.querySelectorAll('[data-chapter]')) tab.setAttribute('aria-pressed', tab === button);
+    for (const page of rules.children) page.hidden = page.id !== button.getAttribute('aria-controls');
+    rules.scrollTop = 0;
+  } else if (button.dataset.round !== undefined) {
+    showLogRound(gameNow(), Number(button.dataset.round));
+  } else if (button.dataset.letter) {
     openModal('mission', button.dataset.letter);
     modal.querySelector('.private-letter .utility').focus({ preventScroll: true });
   } else if (button.dataset.sale !== undefined) {
@@ -1161,6 +1362,7 @@ function clicks(event) {
   } else if (button.hasAttribute('data-local')) {
     sessionCounter++;
     view = 'local';
+    clearTurnNotice();
     setUrl('');
     selected = active(local).port;
     portOpen = false;
@@ -1183,14 +1385,18 @@ function resealMission() {
   if (modal.open && showing === 'mission' && modal.querySelector('.letter-open')) openModal('mission');
 }
 window.addEventListener('blur', resealMission);
+window.addEventListener('pagehide', resealMission);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) resealMission();
+  else revealTurn();
 });
 modal.addEventListener('close', () => {
+  if (modal.open) return;
   if (showing === 'mission') modalContent.replaceChildren();
   closeMiniature?.();
   closeMiniature = undefined;
   showing = '';
+  revealTurn();
 });
 modal.addEventListener('change', event => {
   if (event.target.matches('#trade-form [name="to"]')) {
@@ -1231,6 +1437,7 @@ modal.addEventListener('submit', async (event) => {
     return;
   }
   if (form.id === 'setup-form') {
+    clearTurnNotice();
     local = makeLocal(Number(data.get('count')));
     selectedSale = '';
     selected = active(local).port;
@@ -1303,4 +1510,6 @@ if (routeCode) {
   } else {
     openModal('lobby', 'join', code);
   }
+} else {
+  introduceGame();
 }
