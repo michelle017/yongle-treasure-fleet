@@ -1,4 +1,5 @@
 import { council, reportGoal } from './leaders.js';
+import { hasDeparture, hasReturned } from './campaign.js';
 // The court is a deterministic non-player role, shared by the server and the tabletop rules.
 export const HISTORY = '永乐三年（1405），明成祖朱棣命郑和等出使西洋。满剌加（今马六甲）是船队储货、补给和候风的据点。';
 export const SCENARIO = '本局把永乐年间多次远航合为八轮，从满剌加集结开始。诏令、对白与赏赐均为游戏创作。';
@@ -20,22 +21,22 @@ export const EDICTS = Object.freeze({
   survey: {
     name: '勘察海道', stage: 2, rounds: '3–5', due: 5, reward: '全员金币 +2',
     line: '后勤未齐，先探明海道，使后船有所依循。',
-    task: '全队合计探索三个不同外港。外港指马六甲以外的港口。'
+    task: '全队合计探索三个不同外港。马六甲和刘家港不计入外港。'
   },
   tribute: {
     name: '进呈方物', stage: 3, rounds: '6–8', due: 8, reward: '呈交者声望 +3',
     line: '前奏已阅。择一件西洋方物，随船带回。',
-    task: '一支船队在马六甲复命，' + gift + '。', goods: true
+    task: '一支船队返回母港复命，' + gift + '。', goods: true
   },
   atlas: {
     name: '呈报海图', stage: 3, rounds: '6–8', due: 8, reward: '呈交者声望 +3',
     line: '远使未成，尚可将沿途所见绘图呈报。',
-    task: '一支' + chart + '的船队在马六甲复命，保留线索。', map: true
+    task: '一支' + chart + '的船队返回母港复命，保留线索。', map: true
   },
   amends: {
     name: '将功补过', stage: 3, rounds: '6–8', due: 8, reward: '御印两枚，呈交者声望 +3',
     line: '两诏未成。若能图物并呈，准尔等将功补过。',
-    task: '同一支' + chart + '的船队在马六甲复命，' + gift + '。', goods: true, map: true
+    task: '同一支' + chart + '的船队返回母港复命，' + gift + '。', goods: true, map: true
   }
 });
 
@@ -65,7 +66,7 @@ export function progress(game) {
     case 'survey':
       return [entry('已探索外港', new Set(players.flatMap(p => p.discoveries).filter(port => port !== 'melaka')).size, 3)];
     default:
-      return council(game) ? [entry('马六甲复命', players.filter(p => p.reported).length, reportGoal(game))]
+      return council(game) ? [entry(hasDeparture(game) ? '刘家港复命' : '马六甲复命', players.filter(p => p.reported).length, reportGoal(game))]
         : [entry('马六甲复命', court.report ? 1 : 0)];
   }
 }
@@ -74,7 +75,7 @@ export function reportReason(game, player, good) {
   if (!game.court || game.round < 6) return '第六轮起可复命';
   if (council(game) ? player.reported : game.court.report) return '已复命';
   const edict = EDICTS[game.court.current];
-  if (player.port !== 'melaka') return '请返回马六甲';
+  if (!hasReturned(game, player)) return hasDeparture(game) ? '请返回刘家港' : '请返回马六甲';
   if (edict.map && foreignCharts(player) < 2) return '需亲自探索两个外港';
   if (edict.goods && (!TRIBUTES.includes(good) || !player.cargo[good])) return '缺少诏令要求的方物';
   return '';

@@ -2,7 +2,7 @@ import { campaign, INVITATION_REGIONS, INVITATION_ROUNDS, invitationValue, MISSI
 import { EXCHANGE_REPLIES } from './exchange.js';
 import { LEADERS, ROLE_RULES, council, signed, award, returnsGold } from './leaders.js';
 import {
-  GOODS, PORTS, DEPARTURE_PORT, hasDeparture, ROLES, EVENTS, active, applyAction, cargoCount, createGame,
+  GOODS, PORTS, DEPARTURE_PORT, hasDeparture, hasReturned, homePort, ROLES, EVENTS, active, applyAction, cargoCount, createGame,
   buildCount, describe, neighbors, objectives, score, soleTreaties, wind
 } from './game.js';
 import { EDICTS, HISTORY, SCENARIO, TRIBUTES, VOYAGES, foreignCharts, progress, sealCount } from './court.js';
@@ -79,7 +79,7 @@ function courtNotice(before, after) {
     after.players[before.turn]?.discoveries.length > active(before).discoveries.length) {
     notice('已解锁永乐纪事 · 在菜单「船队」中查阅');
   } else if (after.players.some((p, i) => p.relief && !before.players[i]?.relief)) {
-    notice('永乐帝准奏 · 获得 3 补给，个人总分 −2');
+    notice('永乐帝准奏 · 获得 3 补给，本次不耗行动点，个人总分 −2');
   }
 }
 
@@ -141,8 +141,17 @@ const piece = good => `<canvas data-good="${good}" aria-hidden="true"></canvas>`
 function actingDock(game) {
   const player = active(game);
   const interactive = ourTurn(game) && !mutation;
-  const departing = player.port === DEPARTURE_PORT && !game.result;
+  const departing = player.port === DEPARTURE_PORT && !player.returned && !game.result;
   const label = game.result ? '航程结束' : view === 'local' ? '当前行动' : interactive ? '轮到你' : network ? '等待行动' : '正在重连';
+  const lastSpend = game.ap === 3 && game.round > 1 ? game.log.find(entry => entry.actionCost) : null;
+  const showsPreviousRound = lastSpend?.round === game.round - 1 &&
+    lastSpend.actionCost.playerId === player.id && lastSpend.actionCost.pointsBefore === 1;
+  const points = showsPreviousRound
+    ? `<b>第 ${game.round} 轮 · ${game.ap}/3</b><small>第 ${lastSpend.round} 轮 · 0/3</small>`
+    : `<b>行动点 ${game.ap}/3</b>${[0, 1, 2].map(i => `<i class="${game.ap > i ? 'filled' : ''}"></i>`).join('')}`;
+  const pointsLabel = showsPreviousRound
+    ? `第 ${game.round} 轮新发 ${game.ap} 个行动点，第 ${lastSpend.round} 轮已用完 3 点`
+    : `第 ${game.round} 轮，剩余 ${game.ap} 行动点`;
   return `<div class="acting-dock">
     <button class="crew-toggle hud-button" type="button" data-player="${escape(player.id)}" aria-label="查看${escape(player.name)}">
       ${renderAsset('role-' + player.role)}<span><small>${label}</small><strong>${escape(player.name)}</strong></span>
@@ -150,11 +159,11 @@ function actingDock(game) {
         <span title="金币">${icon('coin')}${player.gold}</span>
         <span title="补给">${icon('supply')}${player.supplies}<small>/8</small></span>
       </span>
-      <span class="ap" aria-label="剩余 ${game.ap} 行动点">${[0, 1, 2].map((i) => `<i class="${game.ap > i ? 'filled' : ''}"></i>`).join('')}</span>
+      <span class="ap" aria-label="${pointsLabel}">${points}</span>
     </button>
     <div class="dock-controls">
       <button class="hud-button dock-port" type="button" data-port-toggle aria-expanded="${portOpen}" aria-controls="port-sheet">${icon('anchor')}${portOpen ? '收起港口' : '港口行动'}</button>
-      ${departing ? `<button class="utility primary end-turn" type="button" data-depart aria-label="从刘家港启航"${interactive ? '' : ' disabled'}>${icon('sail')}<span><span class="origin-name">从刘家港</span>启航</span></button>` : `
+      ${departing ? `<button class="utility primary end-turn" type="button" data-depart${interactive ? '' : ' disabled'}>${icon('sail')}<span><span class="origin-name">从刘家港</span>启航<small>1 点 · ${describe(game,{type:'sail',port:'melaka'}).route.cost} 补给</small></span></button>` : `
       <button class="utility primary end-turn" type="button"${game.result ? ' data-modal="result"' : ' data-action="end"'}${game.result || interactive ? '' : ' disabled'}>
         ${game.result ? '查看结算' : '结束回合'}${icon('arrow')}
       </button>`}
@@ -212,13 +221,13 @@ function invitationPanel(game) {
   `);
 }
 
-function missionRecords(ship) {
+function missionRecords(ship, game) {
   const areas = { straits: INVITATION_REGIONS[0], india: INVITATION_REGIONS[1], gulf: ['hormuz'], redsea: ['adan','mogadishu'] };
   const ports = areas[ship.mission];
   const names = ids => ids.map(id => PORTS[id].name).join('、') || '暂无';
   const row = (asset, label, value) => `<div>${renderAsset(asset)}<dt>${label}</dt><dd>${value}</dd></div>`;
   if (ship.mission === 'market') {
-    return row('sell', '外港售货', names(ship.markets)) + row('melaka', '回港复命', ship.reported ? '已复命' : '待复命');
+    return row('sell', '外港售货', names(ship.markets)) + row(homePort(game), '回港复命', ship.reported ? '已复命' : '待复命');
   }
   if (ship.mission === 'atlas') {
     const charts = ship.discoveries.filter(id => id !== 'melaka');
@@ -243,13 +252,13 @@ function missionPanel(game, opened) {
   } else {
     const mission = MISSIONS[ship.mission];
     const done = missionDone(ship);
-    const home = ship.port === 'melaka';
-    const reward = game.result ? `本局使命 +${done && home ? MISSION_POINTS : 0} 分` : `完成使命且终局在马六甲，+${MISSION_POINTS} 分`;
+    const home = hasReturned(game, ship);
+    const reward = game.result ? `本局使命 +${done && home ? MISSION_POINTS : 0} 分` : `完成使命且终局在${PORTS[homePort(game)].name}，+${MISSION_POINTS} 分`;
     body = `<div class="letter-open">
       ${address}
       <div class="scroll-text"><strong>${mission.name}</strong><p>${mission.text}</p></div>
       <h3>${icon('book')}本船记录<span class="report-stamp${done ? ' reported' : ''}">${done ? '条件已满足' : '尚未完成'}</span></h3>
-      <dl class="letter-records">${missionRecords(ship)}</dl>
+      <dl class="letter-records">${missionRecords(ship, game)}</dl>
       <div class="letter-award">${icon('star')}${reward}</div>
       <button type="button" class="utility" data-letter="seal">${icon('seal')}重新封存</button>
     </div>`;
@@ -388,16 +397,20 @@ function harborGoods(port) {
 function portPreview(game, travel, interactive) {
   const player = active(game);
   const port = PORTS[selected];
-  if (selected === DEPARTURE_PORT) {
+  if (selected === DEPARTURE_PORT && player.port === selected) {
+    const outbound = describe(game, {type:'sail', port:'melaka'});
+    const report = player.returned && game.round >= 6 && !player.reported && !game.result;
     return `<div class="port-origin">${renderAsset('junk-' + player.role)}
-      <div><strong>大明 · 太仓</strong><p>各船从刘家港首航直达马六甲，不消耗行动点和补给。</p></div></div>
-      ${player.port === DEPARTURE_PORT ? `<button class="utility primary sail-button" type="button" data-depart${interactive ? '' : ' disabled'}>${icon('sail')}驶向马六甲 · 免费启航</button>` : ''}`;
+      <div><strong>${player.returned ? '已返航 · ' + (player.reported ? '已复命' : '待复命') : '大明 · 太仓'}</strong>
+      <p>${player.returned ? '可结束回合留在刘家港。第 6 轮起可花 1 行动点复命。' : '首航前往马六甲。第 8 轮结束前须返回刘家港。'}</p></div></div>
+      ${report ? '<button class="utility primary relief" data-modal="court">向永乐帝复命 · 1 行动点</button>' : ''}
+      ${!game.result ? `<button class="utility ${player.returned ? '' : 'primary'} sail-button" type="button" data-depart${interactive && outbound.enabled ? '' : ' disabled'}>${icon('sail')}驶向马六甲 · ${outbound.enabled ? outbound.detail : outbound.reason}</button>` : ''}`;
   }
-  const cost = travel.route?.departure ? '免费启航' : `启航 · ${travel.route?.cost} 补给`;
+  const returning = selected === DEPARTURE_PORT;
+  const cost = (returning ? '返航' : '启航') + ' · ' + travel.detail;
   return `<div class="route-preview">${renderAsset('junk-' + player.role)}${PORTS[player.port].name}${icon('arrow')}<strong>${port.name}</strong></div>
     <p class="port-note">${port.story}</p>
-    ${harborGoods(port)}
-    ${audience(game, selected, false)}
+    ${returning ? '<p>抵港后复命另需 1 行动点。</p>' : harborGoods(port) + audience(game, selected, false)}
     ${travel.route ? `<button type="button" class="utility primary sail-button" data-action="sail"${!interactive || !travel.enabled ? ' disabled' : ''}>
       ${icon('sail')}${travel.enabled ? cost : travel.reason}</button>` : '<p class="port-warning">只能沿航线移动到相邻港口。</p>'}`;
 }
@@ -471,7 +484,7 @@ function portBusiness(game, interactive) {
       <div class="envoy-actions">${actions.map(type=>portAction(game,type,interactive)).join('')}</div>
       ${player.discoveries.includes(selected) ? `<details class="fleet-history"><summary>永乐纪事</summary><p>${VOYAGES[selected]}</p></details>` : ''}`;
   }
-  const report = game.court && selected === 'melaka' && game.round >= 6 &&
+  const report = game.court && selected === homePort(game) && game.round >= 6 &&
     !(council(game) ? player.reported : game.court.report) && !game.result;
   return `<div class="port-tabs" aria-label="港口行动分类">${portTabs.map(({key,label,symbol}) =>
     `<button type="button" data-port-tab="${key}" aria-pressed="${portTab === key}">${icon(symbol)}${label}</button>`).join('')}</div>
@@ -487,7 +500,7 @@ function portPanel(game) {
   const interactive = ourTurn(game) && !mutation;
   const docked = selected === player.port;
   const travel = describe(game, {type:'sail', port:selected});
-  const context = docked ? '当前停泊港' : travel.route?.departure ? '首航目的港' :
+  const context = docked ? '当前停泊港' :
     travel.route ? (travel.route.favorable ? '顺风航线' : '逆风航线') : '非相邻港口';
   return `<section class="port-sheet" id="port-sheet" aria-label="${PORTS[selected].name}港口面板">
     ${portHeader(game, context)}
@@ -628,12 +641,12 @@ function courtPanel(game) {
   const seal = `<span class="imperial-count">${icon('seal')}御印 <b>${sealCount(court)}</b> / 2</span>`;
   const stage = game.result ? '已批复' : ready ? '待批复' : '第 ' + edict.due + ' 轮末批复';
   const task = v3 && edict.stage === 3 ? [
-    `至少 ${goals[0].goal} 支船队在马六甲复命，每船限一次。`,
+    `至少 ${goals[0].goal} 支船队在${PORTS[homePort(game)].name}复命，每船限一次。`,
     edict.map ? '复命前须亲自探索两个外港。' : '',
     edict.goods ? '须交出一件香料、宝石、瓷器、珍珠或乳香。' : ''
   ].join('') : edict.task;
   const requirements = goals.map(({label, count, goal}, i) => {
-    const model = i ? 'build' : edict.stage === 3 ? 'melaka' : court.current === 'survey' ? 'explore' : 'diplomacy';
+    const model = i ? 'build' : edict.stage === 3 ? homePort(game) : court.current === 'survey' ? 'explore' : 'diplomacy';
     return `<div class="writ-goal${count >= goal ? ' met' : ''}">${renderAsset(model)}
       <span>${label}<strong>${count} / ${goal}${count >= goal ? ' ✓' : ''}</strong></span>
     </div>`;
@@ -665,6 +678,7 @@ function ruleBook(game) {
   const v3 = !game || council(game);
   const newer = !game || campaign(game);
   const departure = !game || hasDeparture(game);
+  const home = departure ? '刘家港' : '马六甲';
   const court = !game || game.court;
   const guide = (model, title, text, ship = '') => `<div class="rule-line">
     ${renderAsset(model)}<div><h4>${title}</h4><p>${text}</p></div>${ship}</div>`;
@@ -673,7 +687,7 @@ function ruleBook(game) {
     ['sail', '开局与回合', `
       <div class="primer">${renderAsset(departure ? 'liujiagang' : 'melaka')}
         <div><strong>${departure ? '大明 · 太仓刘家港' : '从马六甲出发'}</strong>
-        <p>${departure ? '首航直达马六甲，不耗行动点和补给。' : '各船队在马六甲集结，选择港口行动或驶往相邻港口。'}</p></div>
+        <p>${departure ? '首航驶往马六甲，花 1 行动点和 1 补给。终局回刘家港。' : '各船队在马六甲集结，选择港口行动或驶往相邻港口。'}</p></div>
       </div>
       <div class="kit-strip">
         <span>${piece('gold')}8 金币</span><span>${renderAsset('resupply')}5 补给</span><span>${piece('silk')}2 丝绸</span>
@@ -683,7 +697,7 @@ function ruleBook(game) {
       ${guide('explore','一轮结束','所有船队行动完，市场报价刷新，揭示下一轮事件。第 8 轮末检查共同使命，再比较返航者的积分。')}
       ${link('voyage','查看共同使命')}`],
     ['anchor','港口行动',`
-      ${guide('junk-0','航行 · 只去相邻港口','前四轮向西顺风，后四轮向东顺风。顺风通常耗 1 补给，逆风耗 2。角色和本轮事件可能改变消耗。')}
+      ${guide('junk-0','航行 · 只去相邻港口','前四轮向西顺风，后四轮向东顺风。顺风通常耗 1 补给，逆风耗 2。角色和本轮事件可能改变消耗。' + (departure ? '刘家港与马六甲双向通航，每次花 1 行动点，减免后至少耗 1 补给。首航也算本回合首次航行。' : ''))}
       ${guide('sell','贸易 · 货舱上限 4 件',`买入本港特产，点货舱格出售外地货物。优先收购按港口标价，其余外来货物基价 3 金币。同轮同港每售出一件同类货物，后续基价减 1，最低 1 金币。${v3 ? '本船首次在第三个不同外港售货，另得 1 金币。' : ''}`)}
       ${guide('diplomacy','出使 · 一港各一次',`每船在每港可外交一次、探索一次。外交${v3 ? '可献礼或免礼缔约' : '需交指定礼品'}，得 1 枚印章和声望。探索得 1 条线索和声望。`)}
       ${guide('resupply','补给 · 上限 8 份',`支付 1 金币获得 3 补给，丰收之年再加 1。马六甲累计建设 2 次后，当地补给加 1。${newer ? '友港补给也加 1，与官厂加成不叠加。' : ''}`)}
@@ -691,7 +705,7 @@ function ruleBook(game) {
       ${newer ? guide('buy','同港交换','每回合可向同港船队提议一次，交换商品、补给、金币或外交承诺。对方同意后，发起方花 1 行动点。承诺公开记录，由船长自行履行。') : ''}`],
     ...(v3 ? [['port',newer ? '出使与邀约' : '列国通使',`
       ${guide('leader-melaka','献礼或免礼缔约','在「出使」中交一件礼品，或满足首领条件免礼。两种方式都花 1 点，得同一枚印章。免礼少得 1 声望。亚丁、忽鲁谟斯另赠 1 金币。')}
-      ${guide('calicut','哪些港口计入使命','外港指马六甲以外的港口。「全队」条件可借用队友成果，「本船」条件须亲自完成。每港可接待多支船队，共同目标只计一次。古里、忽鲁谟斯、亚丁、木骨都束中至少缔约一港。')}
+      ${guide('calicut','哪些港口计入使命','外港指马六甲以外的七个海外港口。「全队」条件可借用队友成果，「本船」条件须亲自完成。每港可接待多支船队，共同目标只计一次。古里、忽鲁谟斯、亚丁、木骨都束中至少缔约一港。')}
       ${newer ? guide('leader-mogadishu','第 1、3、5 轮揭示邀约','每次公开三港。各港本阶段首位缔约者额外获得 3 声望，木骨都束为 4。邀约尚未领取时，探索过该港即可免礼。最后一期持续至终局。') +
         guide('diplomacy','友港与声望','首次缔约后成为友港，补给加 1。同轮同港再次接待其他船队，缔约声望减 1。每船从第四次缔约起再减 1，基础声望最低为 0。') : ''}
       ${link('leaders','查看八位首领与条件')}`]] : []),
@@ -699,17 +713,17 @@ function ruleBook(game) {
       <p>点海图左上角的永乐帝查看诏令。皇帝由游戏控制，不占席位。全队共享进度，建设、外交和探索从开局累计。</p>
       ${guide('melaka','第 2 轮末 · 立厂满剌加',EDICTS.base.task + '达成后全员补给加 2，上限 8。')}
       ${guide('leader-ceylon','第 5 轮末 · 通使或勘察',`首诏达成则通使西洋，${EDICTS.envoy.task}否则勘察海道，${EDICTS.survey.task}达成后全员金币加 2。`)}
-      ${guide('emperor','第 6–8 轮 · 回马六甲复命',`完成第二诏须进呈一件香料、宝石、瓷器、珍珠或乳香。仅完成首诏须亲自探索两个外港，呈报海图并保留线索。两诏均未成，须同一船图物并呈。`)}
+      ${guide('emperor','第 6–8 轮 · 回' + home + '复命',`完成第二诏须进呈一件香料、宝石、瓷器、珍珠或乳香。仅完成首诏须亲自探索两个外港，呈报海图并保留线索。两诏均未成，须同一船图物并呈。`)}
       <p>点永乐帝花 1 行动点复命。${v3 ? '每船限一次，各得 4 声望。至少半数船队须分别满足条件并复命。' : '全队限一次，呈交者立即得 3 声望。'}每道诏令在期限末达成得 1 枚御印，「将功补过」得 2 枚。</p>
       ${guide('resupply','请调官粮 · 每船每局一次','补给剩 0 或 1 时可向皇帝请粮。立即获得 3 补给，不耗行动点，个人总分扣 2 分。')}
       ${link('court','查看当前诏令')}`]] : []),
     ['players','五种角色', ROLES.map((role, i) =>
       guide('role-' + i, role.name + ' · ' + role.vessel, v3 ? ROLE_RULES[i] : role.text, renderAsset('junk-' + i,'rule-ship'))).join('')],
     ['star','胜负与计分',`
-      ${guide('melaka','共同使命 · 须全部达成',`${court ? '获得至少 2 枚永乐帝御印。' : '外交印章至少比玩家数多 1 枚，官厂建设次数至少等于玩家数。'}${v3 ? '2、3、4、5 人局分别须缔约 4、5、5、6 个不同港口，含古里或更西至少一港。至少半数船队复命。' : '至少在 3 个港口完成外交。'}第 8 轮末须有超过半数的船队停在马六甲。`)}
+      ${guide(departure ? DEPARTURE_PORT : 'melaka','共同使命 · 须全部达成',`${court ? '获得至少 2 枚永乐帝御印。' : '外交印章至少比玩家数多 1 枚，官厂建设次数至少等于玩家数。'}${v3 ? '2、3、4、5 人局分别须缔约 4、5、5、6 个不同港口，含古里或更西至少一港。至少半数船队复命。' : '至少在 3 个港口完成外交。'}第 8 轮末须有超过半数的船队返回${home}。`)}
       ${guide('junk-0','个人胜负','共同使命失败，全员落败。成功后，已返航者中积分最高的船队获胜。' + (v3 ? '同分比较独家缔约港数，即只有本船缔约的港口数。仍同分则共享胜利。' : '同分按入席顺序决定。'))}
       ${guide('sell','积分换算','每点声望得 1 分。每 3 金币折 1 分，最多 6 分。至少 3 条线索加 4 分。' + (court ? '曾请调官粮扣 2 分。' : ''))}
-      ${newer ? guide('diplomacy','密封使命 · 额外 6 分','每船抽一张。完成使命且终局停在马六甲，另得 6 分。联机时只能查看自己的使命，终局公开。') : ''}
+      ${newer ? guide('diplomacy','密封使命 · 额外 6 分',`每船抽一张。完成使命且终局返回${home}，另得 6 分。联机时只能查看自己的使命，终局公开。`) : ''}
       ${link('voyage','查看本局目标')}`]
   ];
   const index = chapters.map(([symbol, title], i) => `<button class="utility" type="button" data-chapter="${i}" aria-controls="chapter-${i}" aria-pressed="${i===0}">${icon(symbol)}${title}</button>`).join('');
@@ -741,15 +755,15 @@ function boardOverlay(game) {
       ${game.offer ? '<button class="hud-button pending-trade" type="button" data-modal="trade">待处理交易</button>' : ''}
       <button class="hud-button" type="button" data-overview aria-pressed="${fullChart}">${icon('compass')}${fullChart ? '返回船队' : '纵览海图'}</button>
     </div>
-    ${showGuide && ourTurn(game) && !portOpen && !fullChart ? `<div class="first-step">
-      <small>${game.court ? '郑和使团 · ' : ''}从${PORTS[active(game).port].name}出发</small><p>${active(game).port === DEPARTURE_PORT ? '从大明太仓出海。启航后抵达马六甲，开始首轮行动。' : game.court?.current === 'base' ? '点马六甲，选「出使」外交或「船务」建官厂。' : '点当前港口开始行动，或点金色航线旁的港口启航。'}</p>
+    ${showGuide && !active(game).returned && ourTurn(game) && !portOpen && !fullChart ? `<div class="first-step">
+      <small>${game.court ? '郑和使团 · ' : ''}从${PORTS[active(game).port].name}出发</small><p>${active(game).port === DEPARTURE_PORT ? '前往马六甲用 1 行动点和 1 补给。首航后还可行动 2 次。' : game.court?.current === 'base' ? '点马六甲，选「出使」外交或「船务」建官厂。' : '点当前港口开始行动，或点金色航线旁的港口启航。'}</p>
     </div>` : ''}
     ${fleetDock(game)}${portPanel(game)}${actingDock(game)}`;
 }
 
 const goalArt = {
   imperial:'emperor', seals:'diplomacy', ports:'champa', west:'calicut',
-  builds:'build', reports:'explore', returned:'melaka'
+  builds:'build', reports:'explore'
 };
 
 function voyagePanel(game) {
@@ -766,7 +780,7 @@ function voyagePanel(game) {
   const rows = tasks.map(({key, label, count, goal}) => {
     const marks = Array.from({length:goal}, (_,i) => `<i${i < count ? ' class="filled"' : ''}></i>`).join('');
     return `<li class="${count >= goal ? 'met' : ''}">
-      ${renderAsset(goalArt[key])}<span>${label}</span>
+      ${renderAsset(key === 'returned' ? homePort(game) : goalArt[key])}<span>${label}</span>
       <span class="goal-marks" aria-hidden="true">${marks}</span>
       <b>${count} / ${goal}</b>
     </li>`;
@@ -778,7 +792,7 @@ function voyagePanel(game) {
     <div class="weather-strip">${icon('wind')}<strong>${event.name}</strong><span>${event.text}</span></div>
     <h3>${icon('flag')}共同使命<span>达成 ${finished} / ${tasks.length}</span></h3>
     <ul class="goal-rows">${rows}</ul>
-    <p class="goal-note">第 8 轮结束时须全部达成。返航只计当时停在马六甲的船队。</p>
+    <p class="goal-note">第 8 轮结束时须全部达成。返航只计当时已返回${PORTS[homePort(game)].name}的船队。</p>
     ${edict ? `<button class="action-card" data-modal="court" type="button">
       ${renderAsset('emperor')}<span><strong>永乐帝 · ${edict.name}</strong><small>${seal}</small></span>${icon('arrow')}
     </button>` : ''}
@@ -806,14 +820,15 @@ function logPages(game, round) {
       `<h3>${icon('flag')}第 ${entry.round} 轮${entry.round === game.round ? '<span class="report-stamp">本轮</span>' : ''}</h3>` : '';
     return `<li>${header}<article data-log-round="${entry.round}">
       <div class="log-token">${logFigure(entry)}</div>
-      <div><strong>${escape(title)}</strong><p>${escape(entry.detail)}</p></div>
+      <div><strong>${escape(title)}</strong><p>${escape(entry.detail)}</p>
+        ${entry.actionCost ? `<small>${escape(game.players.find(p => p.id === entry.actionCost.playerId).name)} · ${actionPointsSpent(entry.actionCost)}</small>` : ''}</div>
     </article></li>`;
   }).join('');
   return pages || '<li class="log-empty">本轮暂无保留记录</li>';
 }
 
 function logCaption(game) {
-  return `${icon('book')}第 ${game.round} 轮 · 近期 ${game.log.length} 条记录`;
+  return `${icon('book')}第 ${game.round} 轮 · ${game.log.length} 条记录`;
 }
 
 function logPanel(game) {
@@ -942,7 +957,7 @@ function maybeShowResult() {
   }
 }
 
-const introKey = 'seven-seas:intro-v1';
+const introKey = 'seven-seas:intro-v2';
 let introSeen = false;
 try { introSeen = localStorage.getItem(introKey) === 'seen'; } catch {}
 
@@ -955,9 +970,9 @@ function introduction(game) {
   const departure = hasDeparture(game);
   const steps = [
     [departure ? 'liujiagang' : 'melaka', departure ? '从刘家港启航' : '在马六甲集结',
-      departure ? '点「启航」直达马六甲。首航不花行动点，也不耗补给。' : '点港口做生意、出使或补给，也可以驶向相邻港口。'],
+      departure ? '点「启航」前往马六甲，花 1 行动点和 1 补给。还剩 2 点可用。' : '点港口做生意、出使或补给，也可以驶向相邻港口。'],
     ['sell', '每回合有 3 个行动点', '点「港口行动」买卖或出使。航行和港口行动通常各花 1 点，用完换人。'],
-    ['explore', '合作完成目标，记得返航', '点顶部轮次查看全队目标。第 8 轮结束时，船队要停在马六甲。']
+    ['explore', '合作完成目标，记得返航', `点顶部轮次查看全队目标。第 8 轮结束前返回${PORTS[homePort(game)].name}。返航和复命各需 1 点。`]
   ];
   return `<section class="dispatch introduction">
     <header class="intro-chart">
@@ -984,7 +999,9 @@ function introduction(game) {
 }
 
 const turnNotice = document.querySelector('#turn-notice');
+const actionNotice = document.querySelector('#action-notice');
 let turnTimer;
+let actionTimer;
 let pendingTurn = false;
 
 function clearTurnNotice() {
@@ -1007,6 +1024,31 @@ function announceTurn(previous, game) {
   clearTurnNotice();
   pendingTurn = samePlayer ? 'again' : 'next';
   revealTurn();
+}
+
+function actionPointsSpent({ pointsBefore }) {
+  return `行动点 ${pointsBefore} → ${pointsBefore - 1}`;
+}
+
+function clearActionNotice() {
+  clearTimeout(actionTimer);
+  actionNotice.replaceChildren();
+}
+
+function showActionCost(previous, game) {
+  if (!previous || !game) return clearActionNotice();
+  const added = game.log.length - previous.log.length;
+  if (added <= 0) return;
+  const entry = game.log.slice(0, added).find(record => record.actionCost);
+  if (!entry) return;
+  const cost = entry.actionCost;
+  const player = game.players.find(p => p.id === cost.playerId);
+  clearActionNotice();
+  actionNotice.innerHTML = `<div class="action-receipt">
+    <small>第 ${entry.round} 轮 · ${escape(player.name)}</small>
+    <strong>${actionPointsSpent(cost)}${cost.supplies ? ' · 补给 −' + cost.supplies : ''}</strong>
+  </div>`;
+  actionTimer = setTimeout(clearActionNotice, 2800);
 }
 
 function revealTurn() {
@@ -1167,6 +1209,7 @@ function updateRoom(updated, force = false) {
   if (newOffer) notice('同港船队发来交易提议');
   network = true;
   render();
+  showActionCost(force ? null : previous, updated.game);
   announceTurn(force ? null : previous, updated.game);
   if (force || !previous) introduceGame();
 }
@@ -1258,6 +1301,7 @@ async function act(action) {
       portTab = 'market';
     }
     render();
+    showActionCost(game, local);
     announceTurn(game, local);
   } catch (error) {
     showError(error.message);
@@ -1363,6 +1407,7 @@ function clicks(event) {
     sessionCounter++;
     view = 'local';
     clearTurnNotice();
+    clearActionNotice();
     setUrl('');
     selected = active(local).port;
     portOpen = false;
@@ -1438,6 +1483,7 @@ modal.addEventListener('submit', async (event) => {
   }
   if (form.id === 'setup-form') {
     clearTurnNotice();
+    clearActionNotice();
     local = makeLocal(Number(data.get('count')));
     selectedSale = '';
     selected = active(local).port;

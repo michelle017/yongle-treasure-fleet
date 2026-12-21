@@ -1,4 +1,9 @@
 export const campaign = game => game?.version >= 4;
+export const DEPARTURE_PORT = 'liujiagang';
+export const hasDeparture = game => game?.version >= 5;
+export const homePort = game => hasDeparture(game) ? DEPARTURE_PORT : 'melaka';
+export const hasReturned = (game, player) => player.port === homePort(game) &&
+  (!hasDeparture(game) || player.returned === true);
 export const INVITATION_ROUNDS = [1, 3, 5];
 export const INVITATION_REGIONS = [
   ['champa', 'sumatra'],

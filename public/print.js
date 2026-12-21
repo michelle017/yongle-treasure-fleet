@@ -40,7 +40,7 @@ const portCards = harborEntries.map(([id, port]) => card('harbor ' + id, '海外
 const roundTrack = `<div class="printed-track">
   <div><strong>航程</strong>${Array.from({length:8}, (_, i) => `<span>${i+1}</span>`).join('')}</div>
   <div>${symbol('wind')}<strong>1–4 轮向西　5–8 轮向东</strong></div>
-  <div class="key"><i></i>单向首航<i></i>双向航线</div>
+  <div class="key"><i></i>母港往返<i></i>双向航线</div>
 </div>`;
 const printMap = `<div class="printed-map">
   <img src="/assets/sea-chart.webp" alt="刘家港至东非航海图">
@@ -51,7 +51,7 @@ const printMap = `<div class="printed-map">
       ${product(id)}<b class="plaque">${PORTS[id].name}</b></div>`;
   }).join('')}
   <div class="ocean-name">印度洋</div>
-  <div class="departure-note">大明太仓 · 刘家港启航<br>首次驶抵马六甲免费</div>
+  <div class="departure-note">刘家港往返马六甲<br>1 行动点 · 至少 1 补给</div>
 </div>`;
 
 const standees = ROLES.map((role, i) => `<div class="cut standee role-${i}">
@@ -81,7 +81,7 @@ const fleetSheets = ROLES.map((role, i) => `<article class="cut fleet-sheet role
   <div class="fleet-harbors"><strong>各港记号</strong><div><b>港口</b>${harborList.map((name) => `<b>${name}</b>`).join('')}<span>外交</span>${harborList.map(() => '<span>□</span>').join('')}<span>线索</span>${harborList.map(() => '<span>□</span>').join('')}<span>售货</span>${harborList.map(() => '<span>□</span>').join('')}</div></div>
 </article>`).join('');
 const scoreSheet = `<article class="cut score-sheet">
-  <h3>返航计分表　<small>共同使命成功后，仅在马六甲的船队参与排名</small></h3>
+  <h3>返航计分表　<small>共同使命成功后，仅返回刘家港的船队参与排名</small></h3>
   <table><thead><tr><th>船队</th><th>声望</th><th>金币分</th><th>线索分</th><th>使命分</th><th>请粮</th><th>总分</th><th>独家港数</th></tr></thead>
     <tbody>${ROLES.map((role,i)=>`<tr class="role-${i}"><th>${role.name}</th>${'<td></td>'.repeat(7)}</tr>`).join('')}</tbody>
   </table>
@@ -92,24 +92,24 @@ const market = `<table class="market-table"><thead><tr><th>同轮售出件数</t
 const publicTrack = `<div class="public-track">${[['seal','朝廷御印', '2 枚'], ['port','缔约港口','4 / 5 / 5 / 6'], ['hammer','首诏官厂','人数'], ['anchor','返航船队','超过半数']].map(([id, title, goal]) => `<article>${symbol(id)}<strong>${title}</strong><span>目标 ${goal}</span><i></i></article>`).join('')}</div>`;
 
 const setup = `<div class="rule-set">
-  <article><h3>开局</h3><p>将棋盘、共同记录板和港口卡摆在中央，沿桌面确定入席顺序。洗混五张角色卡，每人抽一张，领取相应船棋与记录板。将参赛船棋放入第 14 页刘家港船位。每船首次行动须沿朱红航线直达马六甲，不耗行动点、补给和角色特技。开局有 8 金币（贸易官 9 枚）、5 补给（都指挥使 6 份）、2 丝绸、0 声望。裁下标记，备铅笔与橡皮。裁下第 12 页牌张，分开放置邀约牌与使命牌。洗混六张使命牌，每船秘密抽一张。</p></article>
+  <article><h3>开局</h3><p>将棋盘、共同记录板和港口卡摆在中央，沿桌面确定入席顺序。洗混五张角色卡，每人抽一张，领取相应船棋与记录板。将参赛船棋放入第 14 页刘家港船位。首航沿红线至马六甲，花 1 行动点和 1 补给。开局有 8 金币（贸易官 9 枚）、5 补给（都指挥使 6 份）、2 丝绸、0 声望。裁下标记，备铅笔与橡皮。裁下第 12 页牌张，分开放置邀约牌与使命牌。洗混六张使命牌，每船秘密抽一张。</p></article>
   <article><h3>回合与季风</h3><p>全局 8 轮，按第 13 页摆邀约、交易区。首轮第一席先手，此后每轮先手顺移一席，按座次行动。首轮为风平浪静；后续每轮把六张事件牌混匀后随机抽一张，结算并放回。轮到时领 3 个行动标记，用完或提前结束便移交给下一位。全员结束后清空市场售出记录和本轮接待格，再进入下一轮。</p></article>
-  <article><h3>共同胜负</h3><p>第 8 轮末批复后，须获得至少 2 枚御印。2、3、4、5 人各需缔约 4、5、5、6 个不同港口，含古里、忽鲁谟斯、亚丁、木骨都束之一。至少半数复命，且过半在马六甲。缺一即败。</p></article>
+  <article><h3>共同胜负</h3><p>第 8 轮末批复后，须获得至少 2 枚御印。2、3、4、5 人各需缔约 4、5、5、6 个不同港口，含古里、忽鲁谟斯、亚丁、木骨都束之一。至少半数复命，且过半返回刘家港。缺一即败。</p></article>
   <article><h3>个人排名</h3><p>成功返航的玩家参与争胜。总分为声望、每 3 金币 1 分（最多 6 分），以及收集至少 3 条线索奖励的 4 分。请过官粮扣 2 分。达成密封使命并返航加 6 分。最高分获胜，同分比仅本船缔约的港口数，仍平则共享胜利。</p></article>
 </div>`;
 const actions = [
-  ['sail', '航行', '每船从刘家港免费直达马六甲。此后沿一条航线移动，按第 14 页判断方向。顺风耗 1 补给，逆风耗 2。角色和事件可修正，最低 0。'],
+  ['sail', '航行', '按第 14 页航向移动。顺风耗 1 补给，逆风耗 2。角色和事件可修正。刘家港与马六甲往返至少耗 1 补给，其余航线最低 0。'],
   ['crate', '买入', '每次买入 1 件港口特产，支付港口卡标价。货舱上限 4 件。'],
   ['coin', '出售', '每次交付 1 件非本地特产，勾选售货。优先收购品见港口卡，其他货物基础价 3 金币。每售出一件，同港同货当轮基础价减 1，最低 1。减价后加成。首次在第三个不同外港售货另得 1 金币。'],
   ['supply', '补给', '支付 1 金币补 3 份补给，最多持有 8。丰收多 1 份。友港多补 1 份。官厂累计 2 次后马六甲也多补 1 份，与友港加成不叠加。'],
   ['seal', '外交', '每位玩家每港一次。按第 11 页首领卡献礼或免礼，按第 13 页查邀约与减分。勾选个人外交、公共友港和本轮接待格。通事首次多 1 声望，亚丁和忽鲁谟斯均回赠 1 金币。'],
   ['book', '探索', '每位玩家每港一次。得 1 条线索和 1 声望，记事官首次探索得 2 声望。勾选线索格。'],
   ['hammer', '建设', '仅能在马六甲进行。支付 2 金币（船匠 1 枚），得 2 声望和 1 建设贡献，每人最多 2 次。'],
-  ['seal', '复命', '第 6–8 轮在马六甲按第三诏复命，每船一次，立即得 4 声望并勾选。至少半数船队各自完成才获本诏御印。']
+  ['seal', '复命', '第 6–8 轮在刘家港按第三诏复命，每船一次，立即得 4 声望并勾选。至少半数船队各自完成才获本诏御印。']
 ];
 const rules = `<div class="action-rules">${actions.map(([id, name, description]) => `<div>${symbol(id)}<strong>${name}</strong><p>${description}</p></div>`).join('')}</div>`;
 const actionArt = ['junk-0', 'buy', 'sell', 'resupply', 'diplomacy', 'explore', 'build', 'diplomacy'];
-const actionCards = actions.map(([id, title, description], index) => card('action-reference', id === 'sail' ? '首航免费 · 此后 1 行动点' : '行动 · 1 行动点',
+const actionCards = actions.map(([id, title, description], index) => card('action-reference', '行动 · 1 行动点',
   product(actionArt[index]), title, `<p>${description}</p>`));
 
 const branches = ['开局颁诏', '首诏已成', '首诏未成', '第二诏已成', '仅首诏已成', '前两诏皆未成'];
@@ -118,7 +118,7 @@ function edictTask(edict) {
   if (edict.stage !== 3) return edict.task;
   const chart = edict.map ? '本船须已探索至少两个外港。' : '';
   const gift = edict.goods ? `交出以下方物之一：${TRIBUTES.map(id=>GOODS[id]).join('、')}。` : '保留线索。';
-  return `${chart}在马六甲复命，${gift}`;
+  return `${chart}在刘家港复命，${gift}`;
 }
 const decrees = Object.values(EDICTS).map((e,i) => card('edict', `第 ${e.rounds} 轮 · ${branches[i]}`,
   product(props[i]),e.name,`<p>${edictTask(e)}</p>
@@ -196,7 +196,7 @@ const docks = `<section class="dock-board cut">
     <div>${product(id)}<strong>${PORTS[id].name}</strong></div>
     <div class="moorings">${shipMarks.map((mark,i)=>`<span class="role-${i}">${mark}</span>`).join('')}</div>
   </article>`).join('')}</div>
-  <p>沿第 1 页航线移动同色船棋。向西依次为占城、马六甲、苏门答腊、锡兰、古里。古里至亚丁或忽鲁谟斯、亚丁至忽鲁谟斯或木骨都束也算向西。</p>
+  <p>刘家港或占城至马六甲算向西。再向西依次为苏门答腊、锡兰、古里。古里至亚丁或忽鲁谟斯、亚丁至忽鲁谟斯或木骨都束也算向西。</p>
 </section>`;
 
 const supplyTracks = `<section class="supplies">
@@ -214,12 +214,12 @@ kit.innerHTML = [
     <div class="flat-row"><span>平面船棋<br>放入第 14 页船位</span>${flatShips}</div><div class="calibration">打印校准 · 两端间距 50 mm</div>`),
   page(6, '船队记录板与计分表', '每人一块 · 初始资源已含角色加成', `<div class="fleets">${fleetSheets}${scoreSheet}</div>`),
   page(7, '市场与港口关系', '每轮擦除市场与接待 · 友港保留', `<p class="assembly">每次售出在港口和商品交叉格加一笔。每次外交勾选公共关系表对应港，个人印章仍记在船队板。</p>${market}${publicRelations}${publicTrack}`),
-  page(8, '开局与规则', '2–5 人 · 八轮', setup + `<div class="court-note"><strong>永乐朝廷 · 第 10 页</strong>　将皇帝卡放在棋盘旁，开局翻出「立厂满剌加」。首次刘家港启航免费，其余航行和港口行动花 1 点。全队进度从开局累计，外港指马六甲之外的七个海外港口。到期由末位玩家按皇帝卡批复，记录御印，发放赏赐。第三诏要求 1/2/2/3 支船各自复命，声望在行动时发放。请粮见官粮卡。</div>` + rules + '<p class="board-note">港口纪事依据上海中国航海博物馆《郑和船队七次下西洋》改写。诏令任务、商品、数值和八轮顺序为游戏设计。</p>'),
+  page(8, '开局与规则', '2–5 人 · 八轮', setup + `<div class="court-note"><strong>永乐朝廷 · 第 10 页</strong>　将皇帝卡放在棋盘旁，开局翻出「立厂满剌加」。航行和港口行动各花 1 点。返回刘家港后可留港结束回合。全队进度从开局累计，外港指马六甲之外的七个海外港口。到期由末位玩家按皇帝卡批复，记录御印，发放赏赐。第三诏要求 1/2/2/3 支船各自复命，声望在行动时发放。请粮见官粮卡。</div>` + rules + '<p class="board-note">港口纪事依据上海中国航海博物馆《郑和船队七次下西洋》改写。诏令任务、商品、数值和八轮顺序为游戏设计。</p>'),
   page(9, '行动与道具卡', '行动时选择相应卡牌 · 沿外框裁切', `<div class="card-grid">${actionCards.join('')}</div>`),
   page(10, '大明永乐 · 皇帝与诏令卡', '全队共享 · 每局依次选用三道诏令', `<div class="card-grid">${courtCards}</div>`),
   page(11, '列国首领', '每船每港一次 · 献礼或免礼均花 1 行动点 · 全队条件可由同伴完成', `<div class="card-grid">${leaders}</div>`),
   page(12, '密封使命与邀约牌', '沿实线裁切 · 使命牌同背混洗 · 终局公开', `<div class="card-grid mission-grid">
-    ${Object.values(MISSIONS).map((m,i) => card('mission-card','密封使命',product(['buy','calicut','explore','ceylon','hormuz','mogadishu'][i]),m.name,`<p>${m.text}</p><p>达成且终局在马六甲 +${MISSION_POINTS} 分。</p>`)).join('')}
+    ${Object.values(MISSIONS).map((m,i) => card('mission-card','密封使命',product(['buy','calicut','explore','ceylon','hormuz','mogadishu'][i]),m.name,`<p>${m.text}</p><p>达成且终局回到刘家港 +${MISSION_POINTS} 分。</p>`)).join('')}
     <section class="invitation-cut-sheet"><h3>区域邀约牌</h3><div class="invite-stock">${invitationTiles}</div></section>
   </div>`),
   page(13, '桌面邀约与交换记录板', '整页保留 · 用铅笔勾写', tabletop),

@@ -1,4 +1,4 @@
-import { campaign, INVITATION_ROUNDS, invitationValue, makeCampaign, MISSION_POINTS, missionDone, relation } from './campaign.js';
+import { campaign, DEPARTURE_PORT, hasDeparture, hasReturned, homePort, INVITATION_ROUNDS, invitationValue, makeCampaign, MISSION_POINTS, missionDone, relation } from './campaign.js';
 import { EXCHANGE_REPLIES, propose, reply } from './exchange.js';
 import { LEADERS, WEST, portGoal, signed, council, dealRoles, award, returnsGold, startingGold, startingSupplies, reportGoal } from './leaders.js';
 import { EDICTS, newCourt, reportReason, reviewCourt, sealCount } from './court.js';
@@ -8,12 +8,11 @@ export const GOODS = Object.freeze({
   porcelain: '瓷器', pearl: '珍珠', frankincense: '乳香'
 });
 
-export const DEPARTURE_PORT = 'liujiagang';
-export const hasDeparture = game => game?.version >= 5;
+export { DEPARTURE_PORT, hasDeparture, hasReturned, homePort };
 export const DEPARTURE_ROUTE = [DEPARTURE_PORT, 'melaka'];
 
 export const PORTS = Object.freeze({
-  liujiagang: { name: '刘家港', x: 94, y: 24, story: '大明太仓刘家港。首航从这里出海，经福建五虎门驶向占城等港。' },
+  liujiagang: { name: '刘家港', x: 94, y: 24, story: '大明太仓，船队出发和返航的母港。第 6 轮起可在此复命。' },
   hormuz:   { name: '忽鲁谟斯', x: 17, y: 28, good: 'pearl', buy: 4, gift: 'porcelain', sell: 6, fame: 5, story: '波斯湾入口，瓷器在此颇受欢迎。' },
   adan:     { name: '亚丁', x: 22, y: 52, good: 'frankincense', buy: 2, gift: 'gem', sell: 7, fame: 5, story: '阿拉伯半岛南岸的港市，乳香随季风远运。' },
   mogadishu:{ name: '木骨都束', x: 13, y: 75, good: 'spice', buy: 2, gift: 'pearl', sell: 8, fame: 6, story: '东非海岸的远港，珍珠是当地欢迎的礼物。' },
@@ -63,6 +62,7 @@ export function createGame(members, random = Math.random, version = 5) {
     players: members.map(({ id, name }, seat) => ({
       ...(expansion && { mission: expansion.missions[seat] }),
       ...(version >= 3 && { markets: [] }),
+      ...(version >= 5 && { returned: false }),
       id, name, role: roles[seat], port: version >= 5 ? DEPARTURE_PORT : 'melaka', gold: version >= 3 ? startingGold(roles[seat]) : 8,
       supplies: version >= 3 ? startingSupplies(roles[seat]) : 5, fame: 0, cargo: { silk: 2 },
       diplomacy: [], discoveries: [], builds: 0
@@ -90,7 +90,7 @@ export function objectives(game) {
     ...(council(game) ? [{ key: 'west', label: '古里或更西缔约', icon: 'sail', count: WEST.filter(id => ports.includes(id)).length, goal: 1 }] : []),
     ...(game.court ? [] : [{ key: 'builds', label: '官厂建设', icon: 'hammer', count: buildCount(game), goal: players.length }]),
     ...(council(game) ? [{ key: 'reports', label: '复命船队', icon: 'book', count: players.filter(p => p.reported).length, goal: reportGoal(game) }] : []),
-    { key: 'returned', label: '返回马六甲', icon: 'anchor', count: players.filter((player) => player.port === 'melaka').length, goal: Math.floor(players.length / 2) + 1 }
+    { key: 'returned', label: '返回' + PORTS[homePort(game)].name, icon: 'anchor', count: players.filter(player => hasReturned(game, player)).length, goal: Math.floor(players.length / 2) + 1 }
   ];
 }
 
@@ -107,7 +107,7 @@ export function settlement(game) {
   const tasks = objectives(game);
   const success = tasks.every(({ count, goal }) => count >= goal);
   const ranking = game.players.map((player, order) => {
-    const returned = player.port === 'melaka';
+    const returned = hasReturned(game, player);
     const missionBonus = returned && missionDone(player) ? MISSION_POINTS : 0;
     return {
       id: player.id, name: player.name, score: score(player) + missionBonus,
@@ -124,22 +124,18 @@ export function chartRoutes(game) {
 }
 
 export function neighbors(port, game) {
-  if (port === DEPARTURE_PORT && hasDeparture(game)) return ['melaka'];
-  return ROUTES.flatMap(([east, west]) => east === port ? [west] : west === port ? [east] : []);
+  return chartRoutes(game).flatMap(([east, west]) => east === port ? [west] : west === port ? [east] : []);
 }
 
 export function travel(game, player, destination) {
-  if (hasDeparture(game) && player.port === DEPARTURE_PORT && destination === 'melaka') {
-    return { favorable: true, cost: 0, departure: true };
-  }
-  const route = ROUTES.find(([east, west]) =>
+  const route = chartRoutes(game).find(([east, west]) =>
     (east === player.port && west === destination) || (west === player.port && east === destination));
   if (!route) return null;
   const favorable = (route[0] === player.port) === (game.round <= 4);
   const firstVoyage = player.role === 0 && !game.sailed && (!council(game) || game.round <= 4);
   const cost = (favorable ? 1 : 2) + (game.event === 2 ? 1 : 0)
     - (game.event === 1 && favorable ? 1 : 0) - (firstVoyage ? 1 : 0);
-  return { favorable, cost: Math.max(0, cost) };
+  return { favorable, cost: Math.max(route === DEPARTURE_ROUTE ? 1 : 0, cost) };
 }
 
 export function sellPrice(game, player, good) {
@@ -157,13 +153,16 @@ export function describe(game, action) {
   const player = active(game);
   const port = PORTS[player.port];
   const held = player.cargo[action.good] ?? 0;
-  if (player.port === DEPARTURE_PORT && action.type !== 'sail') return allowed('启航', '', '请先从刘家港启航');
+  if (player.port === DEPARTURE_PORT && action.type !== 'sail') {
+    if (!player.returned) return allowed('启航', '', '请先从刘家港启航');
+    if (!['end','report','relief'].includes(action.type)) return allowed('返航', '', '刘家港不办理海外港口业务');
+  }
   switch (action.type) {
     case 'sail': {
       const route = travel(game, player, action.port);
       if (!route) return allowed('航行', '需沿相邻港口航线', '该港口不可直达');
       return {
-        ...allowed('航行', `消耗 ${route.cost} 补给`, player.supplies < route.cost && '补给不足'),
+        ...allowed(action.port === DEPARTURE_PORT ? '返航' : '航行', `1 行动点 · ${route.cost} 补给`, player.supplies < route.cost && '补给不足'),
         route
       };
     }
@@ -241,8 +240,16 @@ function adjustCargo(player, good, delta) {
   else delete player.cargo[good];
 }
 
-function appendLog(game, title, detail, kind, motion) {
-  game.log = [{ title, detail, kind, round: game.round, ...(motion && { motion }) }, ...game.log].slice(0, 96);
+function appendLog(game, title, detail, kind, extra) {
+  game.log.unshift({ title, detail, kind, round: game.round, ...extra });
+}
+
+function spendActionPoint(game, title, detail, kind, { motion, supplies = 0 } = {}) {
+  appendLog(game, title, detail, kind, {
+    ...(motion && { motion }),
+    actionCost: { playerId: active(game).id, pointsBefore: game.ap, supplies }
+  });
+  if (--game.ap === 0) nextTurn(game);
 }
 
 function nextTurn(game) {
@@ -282,8 +289,7 @@ export function applyAction(state, playerId, action) {
     const game = structuredClone(state);
     const trade = reply(game, playerId, action.type, cargoCount, adjustCargo);
     if (trade) {
-      appendLog(game, '船队交换', trade.sender.name + '与' + trade.recipient.name + '达成交易。', 'crate');
-      if (--game.ap === 0) nextTurn(game);
+      spendActionPoint(game, '船队交换', trade.sender.name + '与' + trade.recipient.name + '达成交易。', 'crate');
     } else {
       appendLog(game, '船队交换', action.type === 'cancel-offer' ? '提议已撤回。' : '提议被拒绝。', 'crate');
     }
@@ -307,8 +313,9 @@ export function applyAction(state, playerId, action) {
     case 'sail':
       player.port = action.port;
       player.supplies -= info.route.cost;
-      if (!info.route.departure) game.sailed = true;
-      detail = `由${port.name}驶抵${PORTS[player.port].name}，耗费 ${info.route.cost} 补给。`;
+      if (hasDeparture(game)) player.returned = player.port === DEPARTURE_PORT;
+      game.sailed = true;
+      detail = `由${port.name}驶抵${PORTS[player.port].name}，耗费 1 行动点、${info.route.cost} 补给。`;
       break;
     case 'buy':
       player.gold -= port.buy;
@@ -371,7 +378,7 @@ export function applyAction(state, playerId, action) {
       game.court.report ??= { playerId, good };
       if (council(game)) player.reported = true;
       player.fame += council(game) ? 4 : 3;
-      detail = '在马六甲呈交' + [edict.map && '海图', good && GOODS[good]].filter(Boolean).join('和') + `，获得 ${council(game) ? 4 : 3} 声望。`;
+      detail = '在' + port.name + '呈交' + [edict.map && '海图', good && GOODS[good]].filter(Boolean).join('和') + `，获得 ${council(game) ? 4 : 3} 声望。`;
       break;
     }
     case 'end':
@@ -384,8 +391,7 @@ export function applyAction(state, playerId, action) {
     motion = { sequence: game.motionSequence, type: ['report','pact'].includes(action.type) ? 'diplomacy' : action.type, playerId: player.id, port: player.port, label: info.label };
     if (action.type === 'build') motion.level = buildCount(game);
   }
-  appendLog(game, `${player.name} · ${info.label}`, detail, markers[action.type], motion);
-  if (!info.route?.departure) game.ap--;
-  if (game.ap === 0) nextTurn(game);
+  spendActionPoint(game, `${player.name} · ${info.label}`, detail, markers[action.type],
+    { motion, supplies: info.route?.cost });
   return game;
 }

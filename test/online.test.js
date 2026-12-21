@@ -60,8 +60,10 @@ test('联机身份、版本冲突、房间持久化和新一局', async (t) => {
   await api('join', { code, body: { name: '新人' }, status: 409 });
 
   assert.ok(snapshot.game.players.every(player => player.port === 'liujiagang'));
+  const stocks = snapshot.game.players[0].supplies;
   snapshot = await api('action', { ...hostRoom, body: { revision: snapshot.revision, action: {type:'sail',port:'melaka'} } });
-  assert.equal(snapshot.game.ap,3);
+  assert.equal(snapshot.game.ap,2);
+  assert.equal(snapshot.game.players[0].supplies, stocks - 1);
   const revision = snapshot.revision;
   const action = { type: 'buy' };
   await api('action', { code, token: guests[0].token, body: { revision, action }, status: 422 });
@@ -73,7 +75,7 @@ test('联机身份、版本冲突、房间持久化和新一局', async (t) => {
   const synced = await api('state', { code, token: guests[0].token });
   assert.equal(synced.game.version, 5);
   assert.equal(synced.game.players[0].gold, snapshot.game.players[0].gold - 1);
-  assert.equal(synced.game.ap, 2);
+  assert.equal(synced.game.ap, 1);
   assert.equal(synced.game.motionSequence, 1);
   assert.deepEqual(synced.game.log[0].motion, {
     sequence: 1, type: 'buy', playerId: host.viewerId, port: 'melaka', label: '买入锡'
@@ -84,11 +86,12 @@ test('联机身份、版本冲突、房间持久化和新一局', async (t) => {
   snapshot = await api('state', hostRoom);
   assert.equal(synced.revision, snapshot.revision);
   assert.equal(synced.game.players[0].gold, snapshot.game.players[0].gold);
-  const built = await api('action', { ...hostRoom, body: { revision: snapshot.revision, action: { type: 'build' } } });
-  await api('action', { ...hostRoom, body: { revision: built.revision, action: { type: 'pact' } } });
+  await api('action', { ...hostRoom, body: { revision: snapshot.revision, action: { type: 'diplomacy' } } });
   snapshot = await api('state', { code, token: guests[0].token });
   assert.deepEqual(snapshot.game.players[0].diplomacy, ['melaka']);
-  assert.equal(snapshot.game.players[0].cargo.silk, 2);
+  assert.equal(snapshot.game.players[0].cargo.silk, 1);
+  assert.equal(snapshot.game.turn, 1);
+  assert.equal(snapshot.game.ap, 3);
   const guestAuth = {code,token:guests[0].token};
   snapshot = await api('action', { ...guestAuth, body: { revision: snapshot.revision, action: {type:'sail',port:'melaka'} } });
   const offer = await api('action', { ...guestAuth, body: { revision: snapshot.revision, action: {
@@ -102,7 +105,7 @@ test('联机身份、版本冲突、房间持久化和新一局', async (t) => {
   assert.deepEqual(replies.map(r=>r.status).sort(),[200,409]);
   snapshot = await api('state', hostRoom);
   assert.equal(snapshot.game.offer,null);
-  assert.ok(snapshot.game.ap === 2 || snapshot.game.ap === 3);
+  assert.equal(snapshot.game.ap, replies[0].status === 200 ? 1 : 2);
   const tokens = Object.fromEntries([host, ...guests].map((member) => [member.viewerId, member.token]));
   while (!snapshot.game.result) {
     snapshot = await api('action', {

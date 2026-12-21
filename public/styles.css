@@ -142,7 +142,24 @@ button:disabled { filter:saturate(.38); opacity:.65; }
 .dock-resources > span { display:inline-flex; align-items:center; gap:1px; }
 .dock-resources [data-icon] { width:16px; height:16px; }
 .dock-resources small { font-size:10px; color:#c9bda4; }
-.ap { display:inline-flex; gap:3px; align-items:center; padding-left:4px; }
+.ap { display:grid; grid-template-columns:repeat(3,1fr); justify-items:center; gap:5px 1px; padding-left:6px; border-left:1px solid #ebc57f70; }
+.ap b { grid-column:1/-1; font:600 13px/1.25 var(--sans); color:#ffe8a7; white-space:nowrap; letter-spacing:0; font-variant-numeric:tabular-nums; }
+.ap small { grid-column:1/-1; color:#c9bda4; font:400 .75em/1.25 var(--sans); white-space:nowrap; letter-spacing:0; font-variant-numeric:tabular-nums; }
+#action-notice {
+  position:fixed; z-index:8; left:var(--gutter); bottom:calc(var(--dock-bottom) + 66px);
+  max-width:calc(100% - 2 * var(--gutter)); pointer-events:none;
+}
+.action-receipt {
+  display:grid; gap:3px; padding:7px 12px;
+  color:#ffe5a8; font-size:14px; font-weight:600; background:#103832; border:1px solid #deac5d;
+  border-radius:6px; box-shadow:0 2px 8px #041419a3; overflow-wrap:anywhere;
+}
+.action-receipt small { color:#e2d8b4; font-size:.85em; }
+@media (prefers-reduced-motion:no-preference) {
+  .action-receipt { animation:spent .2s ease-out both; }
+  @keyframes spent { from { transform:translateY(8px); opacity:0; } }
+}
+.end-turn[data-depart] small { display:block; margin-top:2px; font:500 12px/1.2 var(--sans); letter-spacing:0; color:#ffdfa1; }
 .ap i { width:7px; height:7px; margin:0 1px; transform:rotate(45deg); border-radius:1px; background:#56727b; }
 .ap i.filled { background:#e9c27e; box-shadow:0 0 6px #ebc77f70; }
 .dock-controls { display:flex; align-items:center; gap:8px; flex-shrink:0; }
@@ -218,7 +235,7 @@ dialog .form-error:empty { display:none; }
   .map-controls button { min-height:33px; padding:4px 12px; font-size:12px; }
   .chart[data-view="3d"] .port-marker { padding:6px 4px; }
   .port-marker span { padding:4px 7px; }
-  .acting-dock { align-items:stretch; flex-wrap:wrap; gap:6px; }
+  .acting-dock { align-items:stretch; gap:6px; }
   .crew-toggle { min-height:44px; padding:4px 11px; gap:4px; letter-spacing:0; }
   .crew-toggle .studio-asset { width:31px; height:34px; }
   .crew-toggle > span:first-of-type small { font-size:8px; }
@@ -226,7 +243,11 @@ dialog .form-error:empty { display:none; }
   .dock-resources { gap:3px; font-size:10px; }
   .dock-resources [data-icon] { width:13px; height:13px; }
   .dock-resources small { display:none; }
-  .ap { gap:1px; padding-left:1px; }
+  .ap { gap:3px 0; padding-left:4px; }
+  .ap b { font-size:10px; }
+  .ap small { font-size:9px; }
+  .end-turn[data-depart] small { font-size:10px; }
+  .action-receipt { font-size:12px; padding:5px 9px; }
   .ap i { width:5px; height:5px; margin:0 1px; }
   .dock-controls { gap:4px; }
   .dock-controls button { min-height:42px; padding:4px 12px; gap:3px; font-size:13px; }
@@ -316,6 +337,7 @@ dialog .form-error:empty { display:none; }
 }
 @media (max-width:900px), (max-height:560px) {
   .fleet-dock { bottom:calc(var(--dock-bottom) + 65px); }
+  #action-notice { bottom:calc(var(--dock-bottom) + 142px); }
   .first-step { display:none; }
   .fleet-dock:has(+ .port-sheet) { display:none; }
   .dock-ship { width:clamp(40px,11.8vw,53px); }
@@ -360,7 +382,8 @@ dialog .form-error:empty { display:none; }
   .voyage-status { left:52%; }
 }
 @media (max-width:365px) {
-  .crew-toggle .ap { gap:0; }
+  .dock-resources { flex-direction:column; gap:1px; align-items:start; }
+  .crew-toggle .ap { gap:3px 0; }
   .crew-toggle > span:first-of-type strong { max-width:43px; font-size:10px; }
   .dock-controls button { padding-inline:9px; font-size:12px; }
   .voyage-status .wind-status, .voyage-status i { display:none; }

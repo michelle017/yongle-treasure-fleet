@@ -131,8 +131,8 @@ export function routeState(game, selected, {from,to}) {
   const current=active(game).port;
   const departure=from===DEPARTURE_PORT;
   const lit=(from===current && (selected===current || selected===to))
-    || (!departure && to===current && (selected===current || selected===from));
-  const color=departure ? '#df3821' : lit ? '#ffc13f' : '#ffedc5';
+    || (to===current && (selected===current || selected===from));
+  const color=lit ? '#ffc13f' : departure ? '#df3821' : '#ffedc5';
   return {visible: !departure || hasDeparture(game), lit, color};
 }
 
