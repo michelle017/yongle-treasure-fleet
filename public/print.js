@@ -10,7 +10,7 @@ const harborEntries = Object.keys(sites).filter(id => id !== DEPARTURE_PORT).map
 const harborList = harborEntries.map(([, port]) => port.name);
 const symbol = (id) => `<span data-icon="${id}" aria-hidden="true"></span>`;
 const page = (number, name, info, content) => `<section class="page" data-page="${number}">
-  <header><p><strong>七海风云</strong><span>${name}</span></p><p>${info}<b>${String(number).padStart(2, '0')}</b></p></header>
+  <header><p><strong>永乐宝船</strong><span>${name}</span></p><p>${info}<b>${String(number).padStart(2, '0')}</b></p></header>
   ${content}
 </section>`;
 const product = name => `<img class="product-art" src="/assets/${name}.webp" alt="">`;
@@ -168,7 +168,7 @@ const examples = [
   ['总分相同','独家港多者胜','再比线索、金币']
 ];
 const tabletop = `<div class="tabletop">${directions.map(([n,title,img,tip,a,b],i)=>`
-  <article class="cut"><header>${product(img)}<div><small>七海风云　·　${n}</small><h3>${title}</h3></div></header>
+  <article class="cut"><header>${product(img)}<div><small>永乐宝船　·　${n}</small><h3>${title}</h3></div></header>
     <strong>${tip}</strong><p>${a}</p><p>${b}</p>
     <footer><span>${examples[i][0]}</span>${symbol('arrow')}<b>${examples[i][1]}</b>${symbol('arrow')}<span>${examples[i][2]}</span></footer>
   </article>`).join('')}</div>`;

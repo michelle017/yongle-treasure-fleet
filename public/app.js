@@ -823,7 +823,7 @@ function ruleBook(game) {
       <a href="https://www.wti.ac.cn/wti/zhls/7351.jhtml" target="_blank" rel="noopener">上海中国航海博物馆航程资料</a></details>` : ''}
     ${!court && !i ? '<p>此房间沿用旧版规则，重开后启用永乐诏令。</p>' : ''}
   </section>`).join('');
-  return dispatch('rule-book', '游戏规则', `${icon('book')}七海风云 · 2–5 人 · 8 轮`, 'role-3', `
+  return dispatch('rule-book', '游戏规则', `${icon('book')}永乐宝船 · 2–5 人 · 8 轮`, 'role-3', `
     <nav aria-label="规则目录">${index}</nav>
     <div class="rules" tabindex="0" aria-label="章节正文">${pages}</div>`);
 }
@@ -1079,7 +1079,7 @@ function introduction(game) {
       </div>
       <div class="intro-story">
         <small>大明 · 永乐三年（1405）</small>
-        <h2 id="modal-title" tabindex="-1">七海风云</h2>
+        <h2 id="modal-title" tabindex="-1">永乐宝船</h2>
         <p>郑和奉永乐帝之命出使西洋。你是随行船长，要带领船队沿途通商，与各国缔约。</p>
       </div>
     </header>
@@ -1216,7 +1216,7 @@ function modalHTML(kind, tab, code) {
       ${council(gameNow()) ? `<li><button type="button" class="utility" data-modal="leaders">${icon('port')}列国首领</button></li>` : ''}
       ${gameNow()?.court ? `<li><button type="button" class="utility" data-modal="court">${icon('seal')}永乐帝诏令</button></li>` : ''}
       <li><button type="button" class="utility" data-modal="lobby">${icon('players')}联机大厅</button></li>
-      <li><a class="utility" href="/seven-seas-print-kit.pdf" target="_blank" rel="noopener">${icon('crate')}打印实物版</a></li>
+      <li><a class="utility" href="/yongle-treasure-fleet-print-kit.pdf" target="_blank" rel="noopener">${icon('crate')}打印实物版</a></li>
       ${view === 'local' ? `<li class="reset-entry"><button type="button" class="utility" data-modal="reset">${icon('reset')}重新开始</button></li>` : ''}
     </ul>`;
   }

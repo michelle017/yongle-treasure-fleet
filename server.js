@@ -8,7 +8,7 @@ import { applyAction, createGame, PORTS } from './public/game.js';
 const PUBLIC = fileURLToPath(new URL('./public/', import.meta.url));
 const THREE = fileURLToPath(new URL('./node_modules/three/build/', import.meta.url));
 const THREE_ADDONS = fileURLToPath(new URL('./node_modules/three/examples/jsm/', import.meta.url));
-const KIT = fileURLToPath(new URL('./output/pdf/seven-seas-print-kit.pdf', import.meta.url));
+const KIT = fileURLToPath(new URL('./output/pdf/yongle-treasure-fleet-print-kit.pdf', import.meta.url));
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', pdf: 'application/pdf', webp: 'image/webp', glb: 'model/gltf-binary' };
 const WEB_FILES = new Set(['index.html', 'styles.css', 'app.js', 'room-api.js', 'bulletins.js', 'art.js', 'game.js', 'campaign.js', 'exchange.js', 'leaders.js', 'court.js', 'table.js', 'sea-chart.js', 'port-motion.js', 'print.html', 'print.css', 'print.js']);
@@ -188,7 +188,7 @@ export function createApp({ dataDir = resolve(process.env.DATA_DIR ?? '.room-dat
       if (!['GET', 'HEAD'].includes(req.method)) throw new HttpError(404, '页面不存在');
       const filename = url.pathname === '/' ? 'index.html' : url.pathname === '/print' ? 'print.html' : url.pathname.slice(1);
       let path;
-      if (filename === 'seven-seas-print-kit.pdf') path = KIT;
+      if (filename === 'yongle-treasure-fleet-print-kit.pdf' || filename === 'seven-seas-print-kit.pdf') path = KIT;
       else if (WEB_FILES.has(filename)) path = join(PUBLIC, filename);
       else if (url.pathname.startsWith('/vendor/') && THREE_FILES.has(filename.slice(7))) path = join(THREE, filename.slice(7));
       else if (filename.startsWith('vendor/addons/') && THREE_ADDON_FILES.has(filename.slice(14))) path = join(THREE_ADDONS, filename.slice(14));
@@ -216,6 +216,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST || '0.0.0.0';
   createApp().listen(port, host, function () {
-    console.log(`七海风云 · http://localhost:${this.address().port}`);
+    console.log(`永乐宝船 · http://localhost:${this.address().port}`);
   });
 }
