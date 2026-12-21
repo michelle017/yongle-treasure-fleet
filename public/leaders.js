@@ -11,7 +11,7 @@ export const LEADERS = {
   adan: { name: '阿丹国王', title: '阿拉伯海', offer: '交换海图', need: '本船探索过两个外港', accepts: p => p.discoveries.filter(id => id !== 'melaka').length >= 2 },
   mogadishu: { name: '木骨都束国王', title: '东非海岸', offer: '联港护航', need: '全队已与亚丁缔约', sharedNeed: '轮初亚丁已是友港', accepts: (_, ports) => ports.has('adan') }
 };
-export const WEST = ['calicut','hormuz','adan','mogadishu'];
+export { WEST } from './campaign.js';
 export const portGoal = count => [4,5,5,6][count - 2];
 export const signed = game => new Set(game.players.flatMap(p => p.diplomacy));
 // Shared waivers use the alliances confirmed at the last round boundary.

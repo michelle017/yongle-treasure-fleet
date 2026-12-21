@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { PORTS, DEPARTURE_PORT, hasDeparture } from './game.js';
-import { WIDTH, DEPTH, chartSurface, sailColors, sites, tracks, voyagePath, routeState } from './sea-chart.js';
+import { WIDTH, DEPTH, chartSurface, mooring, sailColors, sites, tracks, voyagePath, routeState } from './sea-chart.js';
 import { animatePortAction, PORT_MOTION_ASSETS } from './port-motion.js';
 
 const ORIGIN = new THREE.Vector3(0, .26, 0);
@@ -106,16 +106,6 @@ function movingWake() {
     }
   }
   return group;
-}
-
-function berth(member, seat, count) {
-  const p=sites[member.port].berth.clone();
-  const rowSize = Math.min(count,3);
-  const row = Math.floor(seat/rowSize);
-  const columns = row ? count-rowSize : rowSize;
-  p.x+=(seat%rowSize-(columns-1)/2)*1.34;
-  p.z+=row*1.12;
-  return p;
 }
 
 function pawnSpot(port, seat, count) {
@@ -235,10 +225,10 @@ export function createTable() {
     }
     for (const member of snapshot.players) {
       const sharing=occupied[member.port];
-      const landing=berth(member,sharing.indexOf(member.id),sharing.length);
+      const landing=mooring(member.port,sharing.indexOf(member.id),sharing.length);
       const pawnLanding=pawnSpot(member.port,sharing.indexOf(member.id),sharing.length);
       const current=member.id===snapshot.players[snapshot.turn].id && !snapshot.result;
-      const size=sharing.length>2 ? .37 : .42;
+      const size=member.port==='champa' && sharing.length>1 ? .28 : sharing.length>2 ? .37 : .42;
       const pawnSize=current ? .48 : .41;
       let vessel=vessels.get(member.id);
       if (vessel && (member.role!==vessel.role || (templates && !vessel.ready))) {

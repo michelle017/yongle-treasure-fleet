@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { active, applyAction, createGame } from '../public/game.js';
 import { bulletins, edictProgress, edictTask } from '../public/bulletins.js';
 
-const fresh = () => createGame([{id:'a',name:'甲'}, {id:'b',name:'乙'}],()=>0);
+const fresh = () => createGame([{id:'a',name:'甲'}, {id:'b',name:'乙'}],()=>0,7);
 const act = (g,type) => applyAction(g,active(g).id,{type,port:'melaka'});
 const atSea = () => {
   const g=fresh();
@@ -78,6 +78,17 @@ test('密封使命只向本人提示进展，同屏、其他席位及公开快�
   assert.deepEqual(messages('b'),[]);
   assert.equal(messages('a').length,1);
   assert.doesNotMatch(JSON.stringify(messages('a')),/波斯湾|忽鲁谟斯|gulf/);
+});
+
+test('临时来信会单独提醒，只在首次开放时推送',()=>{
+  const g = atSea();
+  g.events[0] = 5;
+  g.pendingLetterPort = 'sumatra';
+  const second = act(act(g,'end'),'end');
+  const item = bulletins(g,second).find(n=>n.target==='invitations');
+  assert.match(item.title,/苏门答腊.*临时邀约/);
+  assert.match(item.detail,/仅本轮.* 2 声望/);
+  assert.deepEqual(bulletins(second,structuredClone(second)),[]);
 });
 
 test('交易提议通知接收方，答复后通知结果，外交承诺履约时提醒',()=>{

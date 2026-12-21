@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { DEPARTURE_ROUTE, ROUTES, DEPARTURE_PORT, hasDeparture, active } from './game.js';
+import { CHAMPA_ROUTE, DEPARTURE_ROUTE, ROUTES, DEPARTURE_PORT, hasDeparture, active } from './game.js';
+import { hasChampaRoute } from './campaign.js';
 
 // Coordinates on the 1774 × 887 painted master. The sockets, buildings and
 // player berths have separate footprints so a sail never replaces a port name.
 const atlas = {
   liujiagang: { socket:[1647,227], town:[1580,181], berth:[1539,276], crew:[1428,174] },
-  champa:     { socket:[1462,425], town:[1405,408], berth:[1522,472], crew:[1300,395] },
+  champa:     { socket:[1462,425], town:[1405,408], berth:[1510,416], crew:[1300,395] },
   melaka:     { socket:[1332,592], town:[1303,529], berth:[1410,690], crew:[1436,584] },
   sumatra:    { socket:[1107,581], town:[1177,581], berth:[1101,681], crew:[1247,634] },
   ceylon:     { socket:[811,556], town:[834,503], berth:[854,640], crew:[919,505] },
@@ -16,7 +17,8 @@ const atlas = {
 };
 
 const bends = {
-  liujiagang: [[1642,318],[1550,443],[1451,486],[1370,527]],
+  liujiagang: [[1623,293],[1612,368],[1599,420],[1537,479],[1411,529],[1367,557]],
+  'liujiagang-champa': [[1565,277],[1479,319],[1453,368]],
   champa: [[1408,463],[1351,509]],
   melaka: [[1251,563],[1188,533],[1118,539]],
   sumatra: [[1032,600],[911,592]],
@@ -33,7 +35,28 @@ const point = ([x,y]) => new THREE.Vector3((x/1774-.5)*WIDTH, .035, (y/887-.5)*D
 export const sites = Object.fromEntries(Object.entries(atlas).map(([id, data]) => [
   id, Object.fromEntries(Object.entries(data).map(([key, xy]) => [key, point(xy)]))
 ]));
-export const tracks = [DEPARTURE_ROUTE, ...ROUTES].map(([from,to]) => {
+// A narrow roadstead between the coastal leg and the offshore through route.
+// Keep the same mooring positions in the relief and flat projections.
+const champaMoorings = [
+  null,
+  [atlas.champa.berth],
+  [[1506,416],[1561,402]],
+  [[1506,378],[1565,378],[1511,425]],
+  [[1510,371],[1568,371],[1498,418],[1556,418]],
+  [[1515,353],[1571,353],[1499,395],[1555,395],[1512,437]]
+];
+export function mooring(port, seat, count) {
+  if (port === 'champa') return point(champaMoorings[count][seat]);
+  const p = sites[port].berth.clone();
+  const rowSize = Math.min(count,3);
+  const row = Math.floor(seat/rowSize);
+  const columns = row ? count-rowSize : rowSize;
+  p.x += (seat%rowSize-(columns-1)/2)*1.34;
+  p.z += row*1.12;
+  return p;
+}
+
+export const tracks = [DEPARTURE_ROUTE, CHAMPA_ROUTE, ...ROUTES].map(([from,to]) => {
   const waypoints = bends[from+'-'+to] ?? bends[from];
   const curve = new THREE.CatmullRomCurve3([sites[from].socket, ...waypoints.map(point), sites[to].socket]);
   return { from, to, curve };
@@ -130,10 +153,9 @@ export function chartSurface(board, invalidate) {
 export function routeState(game, selected, {from,to}) {
   const current=active(game).port;
   const departure=from===DEPARTURE_PORT;
-  const lit=(from===current && (selected===current || selected===to))
-    || (to===current && (selected===current || selected===from));
-  const color=lit ? '#ffc13f' : departure ? '#df3821' : '#ffedc5';
-  return {visible: !departure || hasDeparture(game), lit, color};
+  const lit=(from===current && selected===to) || (to===current && selected===from);
+  const color=lit ? '#ffc13f' : '#ffedc5';
+  return {visible: !departure || (to === 'champa' ? hasChampaRoute(game) : hasDeparture(game)), lit, color};
 }
 
 export function paintFlatRoutes(canvas, game, selected, portrait) {

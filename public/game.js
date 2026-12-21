@@ -1,7 +1,7 @@
-import { campaign, fixedOrder, DEPARTURE_PORT, hasDeparture, hasReturned, homePort, INVITATION_ROUNDS, invitationValue, makeCampaign, MISSION_POINTS, missionDone, relation } from './campaign.js';
+import { campaign, fixedOrder, dealDemand, DEMAND_BONUS, DEPARTURE_PORT, hasDeparture, hasChampaRoute, hasReturned, homePort, INVITATION_ROUNDS, LETTER_EVENT, LETTER_REWARD, drawLetterPort, invitationValue, makeCampaign, MISSION_POINTS, missionDone, relation } from './campaign.js';
 import { EXCHANGE_REPLIES, propose, reply } from './exchange.js';
 import { LEADERS, WEST, portGoal, allies, requirement, council, dealRoles, award, returnsGold, startingGold, startingSupplies, reportGoal } from './leaders.js';
-import { EDICTS, newCourt, reportReason, reviewCourt, sealCount } from './court.js';
+import { EDICTS, newCourt, reportReason, reviewCourt, sealCount, spendsLastTribute } from './court.js';
 
 export const GOODS = Object.freeze({
   silk: '丝绸', tin: '锡', agar: '沉香', spice: '香料', gem: '宝石',
@@ -10,6 +10,7 @@ export const GOODS = Object.freeze({
 
 export { DEPARTURE_PORT, hasDeparture, hasReturned, homePort };
 export const DEPARTURE_ROUTE = [DEPARTURE_PORT, 'melaka'];
+export const CHAMPA_ROUTE = [DEPARTURE_PORT, 'champa'];
 
 export const PORTS = Object.freeze({
   liujiagang: { name: '刘家港', x: 94, y: 24, story: '大明太仓，船队出发和返航的母港。第 6 轮起可在此复命。' },
@@ -47,28 +48,40 @@ export const EVENTS = Object.freeze([
   { name: '远方来信', text: '每次外交多获得 1 声望。' }
 ]);
 
-export function createGame(members, random = Math.random, version = 6) {
+export function currentEvent(game) {
+  const event = EVENTS[game.event];
+  return game.letterInvitation ? {
+    ...event, text: `${PORTS[game.letterInvitation].name}发出临时邀约。应邀缔约 +${LETTER_REWARD} 声望，本轮末收回。`
+  } : event;
+}
+
+export function createGame(members, random = Math.random, version = 8, mode = 'standard') {
+  const beginner = version >= 8 && mode === 'beginner';
   const roles = version >= 3 ? dealRoles(random) : [0,1,2,3,4];
   const events = Array.from({ length: 7 }, () => Math.floor(random() * EVENTS.length));
-  const expansion = version >= 4 ? makeCampaign(random) : null;
+  const expansion = version >= 4 ? makeCampaign(random, version, beginner) : null;
   return {
     ...(expansion && {
       relations: {}, invitationSchedule: expansion.schedule, invited: expansion.schedule[0],
       claimedInvitations: [], offer: null, offerMade: false, promises: []
     }),
     ...(version >= 6 && { factoryReady: false }),
+    ...(version >= 7 && { pendingLetterPort: beginner ? null : drawLetterPort(events, expansion.schedule, random), letterInvitation: null }),
+    ...(version >= 8 && { mode, ...(!beginner && dealDemand(random)) }),
     version,
     court: newCourt(), round: 1, turn: 0, ap: 3, event: 0, market: {}, sailed: false, motionSequence: 0,
     events,
     players: members.map(({ id, name }, seat) => ({
-      ...(expansion && { mission: expansion.missions[seat] }),
+      ...(expansion && (version < 8 || beginner) && { mission: expansion.missions[seat] }),
+      ...(version >= 8 && { demandSales: [] }),
+      ...(version >= 8 && !beginner && { missionChoices: expansion.missions.slice(seat * 2, seat * 2 + 2) }),
       ...(version >= 3 && { markets: [] }),
       ...(version >= 5 && { returned: false }),
       id, name, role: roles[seat], port: version >= 5 ? DEPARTURE_PORT : 'melaka', gold: version >= 3 ? startingGold(roles[seat]) : 8,
       supplies: version >= 3 ? startingSupplies(roles[seat]) : 5, fame: 0, cargo: { silk: 2 },
       diplomacy: [], discoveries: [], builds: 0
     })),
-    log: [{ title: '大明永乐 · 郑和使团集结', detail: version >= 5 ? '使团在中国太仓刘家港整备。奉诏启航，前往马六甲建设官厂。' : '永乐帝颁诏「立厂满剌加」' + EDICTS.base.task, round: 1, kind: 'sail' }],
+    log: [{ title: '大明永乐 · 郑和使团集结', detail: beginner ? `每船已领一封基础密函。第 2 轮末前，全队在马六甲缔约并建厂 ${members.length} 次。` : version >= 8 ? '在刘家港私选密函，首航去占城或马六甲。第二轮末批复建厂诏令。' : version >= 5 ? '使团在中国太仓刘家港整备。奉诏启航，前往马六甲建设官厂。' : '永乐帝颁诏「立厂满剌加」' + EDICTS.base.task, round: 1, kind: 'sail' }],
     result: null
   };
 }
@@ -95,8 +108,21 @@ export function objectives(game) {
   ];
 }
 
+export function scoreParts(player) {
+  const expanded = Boolean(player.demandSales);
+  const charts = player.discoveries.length;
+  return {
+    fame: player.fame,
+    gold: Math.min(expanded ? 8 : 6, Math.floor(player.gold / 3)),
+    charts: expanded && charts >= 5 ? 7 : charts >= 3 ? 4 : 0,
+    trade: expanded && player.markets.length >= 3 ? 3 : 0,
+    builds: expanded && player.builds >= 2 ? 2 : 0,
+    relief: player.relief ? -2 : 0
+  };
+}
+
 export function score(player) {
-  return player.fame + Math.min(6, Math.floor(player.gold / 3)) + (player.discoveries.length >= 3 ? 4 : 0) - (player.relief ? 2 : 0);
+  return Object.values(scoreParts(player)).reduce((total, value) => total + value, 0);
 }
 
 export function soleTreaties(game, player) {
@@ -125,6 +151,7 @@ export function settlement(game) {
 }
 
 export function chartRoutes(game) {
+  if (hasChampaRoute(game)) return [DEPARTURE_ROUTE, CHAMPA_ROUTE, ...ROUTES];
   return hasDeparture(game) ? [DEPARTURE_ROUTE, ...ROUTES] : ROUTES;
 }
 
@@ -140,14 +167,59 @@ export function travel(game, player, destination) {
   const firstVoyage = player.role === 0 && !game.sailed && (!council(game) || game.round <= 4);
   const cost = (favorable ? 1 : 2) + (game.event === 2 ? 1 : 0)
     - (game.event === 1 && favorable ? 1 : 0) - (firstVoyage ? 1 : 0);
-  return { favorable, cost: Math.max(route === DEPARTURE_ROUTE ? 1 : 0, cost) };
+  return { favorable, cost: Math.max(route[0] === DEPARTURE_PORT ? 1 : 0, cost) };
+}
+
+export function homewardRoute(game, origin) {
+  const paths = [[origin]];
+  const seen = new Set([origin]);
+  for (const path of paths) {
+    const port = path.at(-1);
+    if (port === homePort(game)) return path;
+    for (const next of neighbors(port, game)) {
+      if (seen.has(next)) continue;
+      seen.add(next);
+      paths.push([...path, next]);
+    }
+  }
+  return [];
+}
+
+// Only the current event is public. Project a continuous return in calm weather thereafter.
+export function returnPlan(game, player) {
+  const route = homewardRoute(game, player.port);
+  const seat = game.players.findIndex(p => p.id === player.id);
+  let round = game.round + Number(seat < game.turn);
+  let ap = seat === game.turn ? game.ap : 3;
+  const available = game.result ? 0 : Math.max(0, ap + (8 - round) * 3);
+  const legs = route.length - 1;
+  const report = Number(!player.reported);
+  let supplies = 0;
+  let sailed = seat === game.turn && game.sailed;
+  for (let i = 0; i < legs; i++) {
+    if (!ap) {
+      round++;
+      ap = 3;
+      sailed = false;
+    }
+    const forecast = { version:game.version, round, sailed, event:round === game.round ? game.event : 0 };
+    supplies += travel(forecast, { port:route[i], role:player.role }, route[i + 1]).cost;
+    ap--;
+    sailed = true;
+  }
+  return { route, legs, supplies, available, report, spare: available - legs - report };
+}
+
+export function demandBonus(game, player, good) {
+  return game.demand?.includes(player.port) && PORTS[player.port].gift === good
+    && !player.demandSales.includes(player.port) ? DEMAND_BONUS : 0;
 }
 
 export function sellPrice(game, player, good) {
   const port = PORTS[player.port];
   const base = good === port.gift ? port.sell : 3;
   return Math.max(1, base - (game.market[player.port]?.[good] ?? 0))
-    + (player.role === 1 ? 1 : 0) + (game.event === 3 ? 1 : 0);
+    + (player.role === 1 ? 1 : 0) + (game.event === 3 ? 1 : 0) + demandBonus(game, player, good);
 }
 
 function allowed(label, detail, reason) {
@@ -160,6 +232,10 @@ export function describe(game, action) {
   const player = active(game);
   const port = PORTS[player.port];
   const held = player.cargo[action.good] ?? 0;
+  if (action.type === 'choose-mission') {
+    return allowed('选定密函', '不耗行动点', !player.missionChoices?.includes(action.mission) && '请从本船待选的两封密函中选择');
+  }
+  if (player.missionChoices) return allowed('密函待选', '', '请先选定密函');
   if (player.port === DEPARTURE_PORT && action.type !== 'sail') {
     if (!player.returned) return allowed('启航', '', '请先从刘家港启航');
     if (!['end','report','relief'].includes(action.type)) return allowed('返航', '', '刘家港不办理海外港口业务');
@@ -180,7 +256,8 @@ export function describe(game, action) {
       const bonus = council(game) && player.port !== 'melaka' && player.markets.length === 2 && !player.markets.includes(player.port);
       if (!Object.hasOwn(GOODS, action.good ?? '')) return allowed('出售', '', '请选择商品');
       const price = sellPrice(game,player,action.good) + Number(bonus);
-      return { price, bonus, ...allowed(`出售${GOODS[action.good]}`, `+${price} 金币${bonus ? '（含商路奖）' : ''}`,
+      const demand = demandBonus(game, player, action.good);
+      return { price, bonus, demand, lastTribute: spendsLastTribute(game, player, action.good), ...allowed(`出售${GOODS[action.good]}`, `+${price} 金币${demand ? '（含求购奖）' : ''}${bonus ? '（含商路奖）' : ''}`,
         action.good === port.good ? '本地特产不可出售' : !held && '货舱无此商品') };
     }
     case 'resupply': {
@@ -200,15 +277,16 @@ export function describe(game, action) {
       const base = council(game) ? award(player.port, port.fame, pact) : port.fame;
       const interpreter = player.role === 2 && (!council(game) || player.diplomacy.length === 0);
       const mood = relation(game, player.port);
-      const invitation = mood.invited ? invitationValue(player.port) : 0;
+      const invitation = mood.invited ? invitationValue(player.port, game) : 0;
       const fatigue = campaign(game) ? Number(mood.busy) + Number(player.diplomacy.length >= 3) : 0;
-      const amount = Math.max(0, base - fatigue) + Number(interpreter) + Number(game.event === 5) + invitation;
+      const amount = Math.max(0, base - fatigue) + Number(interpreter)
+        + Number(game.event === LETTER_EVENT && !game.letterInvitation) + invitation;
       const gold = Number(council(game) && returnsGold(player.port));
       const waived = mood.invited && player.discoveries.includes(player.port);
       const unmet = pact ? !waived && !leader.accepts(player, allies(game))
         && (requirement(game, leader) + (mood.invited ? '，或探索此港后回访' : '')) : !player.cargo[port.gift] && '缺少指定礼品';
       return {
-        gold, invitation,
+        gold, invitation, lastTribute: !pact && spendsLastTribute(game, player, port.gift),
         ...allowed(pact ? leader.offer : '外交', `${pact ? '免礼' : '交付' + GOODS[port.gift]} · +${amount} 声望${gold ? ' · +1 金币' : ''}`,
           player.diplomacy.includes(player.port) ? '你已在此外交' : unmet),
         amount
@@ -292,6 +370,15 @@ function nextTurn(game) {
     game.round++;
     game.turn = firstSeat(game);
     game.event = game.events[game.round - 2];
+    if (hasChampaRoute(game)) {
+      game.letterInvitation = game.event === LETTER_EVENT ? game.pendingLetterPort : null;
+      if (game.letterInvitation) game.pendingLetterPort = null;
+    }
+    if (game.round === 5 && game.nextDemand) {
+      game.demand = game.nextDemand;
+      delete game.nextDemand;
+      appendLog(game, '商会换市', game.demand.map(id => PORTS[id].name + '求购' + GOODS[PORTS[id].gift]).join('、'), 'coin');
+    }
     if (!fixedOrder(game)) game.market = {};
     const phase = INVITATION_ROUNDS.indexOf(game.round);
     if (campaign(game) && phase > 0) {
@@ -299,6 +386,7 @@ function nextTurn(game) {
       game.claimedInvitations = [];
       appendLog(game, '列国发出新邀约', game.invited.map(id => PORTS[id].name).join('、'), 'seal');
     }
+    if (game.letterInvitation) appendLog(game, '列国临时邀约 · ' + PORTS[game.letterInvitation].name, currentEvent(game).text, 'seal');
     appendLog(game, `第 ${game.round} 轮 · ${EVENTS[game.event].name}`, `季风${wind(game)}。${fixedOrder(game) ? '按固定座次行动。' : '市场报价已刷新。'}`, 'wind');
   }
   game.ap = 3;
@@ -332,6 +420,10 @@ export function applyAction(state, playerId, action) {
   let detail = '';
   const markers = { pact: 'seal', report: 'seal', sail: 'sail', buy: 'crate', sell: 'coin', resupply: 'supply', diplomacy: 'seal', explore: 'book', build: 'hammer' };
   switch (action.type) {
+    case 'choose-mission':
+      player.mission = action.mission;
+      delete player.missionChoices;
+      return game;
     case 'sail':
       player.port = action.port;
       player.supplies -= info.route.cost;
@@ -347,13 +439,14 @@ export function applyAction(state, playerId, action) {
     case 'sell': {
       const price = info.price;
       player.gold += price;
+      if (info.demand) player.demandSales.push(player.port);
       if (council(game) && player.port !== 'melaka' && !player.markets.includes(player.port)) {
         player.markets.push(player.port);
       }
       adjustCargo(player, action.good, -1);
       const market = game.market[player.port] ??= {};
       market[action.good] = (market[action.good] ?? 0) + 1;
-      detail = `在${port.name}售出 1 件${GOODS[action.good]}，获得 ${price} 金币。${info.bonus ? "含三港商路奖 1 金币。" : ""}`;
+      detail = `在${port.name}售出 1 件${GOODS[action.good]}，获得 ${price} 金币。${info.demand ? `含求购奖 ${info.demand} 金币。` : ""}${info.bonus ? "含三港商路奖 1 金币。" : ""}`;
       break;
     }
     case 'resupply': {

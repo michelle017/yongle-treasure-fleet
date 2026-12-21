@@ -3,6 +3,8 @@ import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { createReadStream, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { serveMcp } from './mcp.js';
+import { computerAction, decisionSeat } from './public/opponent.js';
 import { applyAction, createGame, PORTS } from './public/game.js';
 
 const PUBLIC = fileURLToPath(new URL('./public/', import.meta.url));
@@ -11,14 +13,14 @@ const THREE_ADDONS = fileURLToPath(new URL('./node_modules/three/examples/jsm/',
 const KIT = fileURLToPath(new URL('./output/pdf/yongle-treasure-fleet-print-kit.pdf', import.meta.url));
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', pdf: 'application/pdf', webp: 'image/webp', glb: 'model/gltf-binary' };
-const WEB_FILES = new Set(['index.html', 'styles.css', 'app.js', 'room-api.js', 'bulletins.js', 'art.js', 'game.js', 'campaign.js', 'exchange.js', 'leaders.js', 'court.js', 'table.js', 'sea-chart.js', 'port-motion.js', 'print.html', 'print.css', 'print.js']);
+const WEB_FILES = new Set(['index.html', 'styles.css', 'app.js', 'opponent.js', 'room-api.js', 'bulletins.js', 'art.js', 'game.js', 'campaign.js', 'exchange.js', 'leaders.js', 'court.js', 'table.js', 'sea-chart.js', 'port-motion.js', 'print.html', 'print.css', 'print.js']);
 const THREE_FILES = new Set(['three.module.js', 'three.core.js']);
 const THREE_ADDON_FILES = new Set(['loaders/GLTFLoader.js', 'utils/BufferGeometryUtils.js', 'utils/SkeletonUtils.js']);
 const CHART_FILES = new Set(['sea-chart.webp', 'command-plaques.webp',
   ...Object.keys(PORTS).flatMap(port => [port + '.glb', port + '.webp'])]);
 const STUDIO_PRODUCTS = /^(?:junk-[0-4]|leader-(?:melaka|champa|sumatra|ceylon|calicut|hormuz|adan|mogadishu)|emperor|role-[0-4]|treasure-ship|malacca|east-port|west-port|buy|sell|resupply|diplomacy|explore|build|treaty|stamp|mallet|timber|workshop)\.(?:webp|glb)$/;
 const ROOM_CODE = /^[A-HJ-NP-Z2-9]{6}$/;
-const ACTIONS = new Set(['sail', 'buy', 'sell', 'resupply', 'diplomacy', 'explore', 'build', 'end', 'report', 'relief', 'pact', 'offer', 'accept-offer', 'decline-offer', 'cancel-offer']);
+const ACTIONS = new Set(['choose-mission', 'sail', 'buy', 'sell', 'resupply', 'diplomacy', 'explore', 'build', 'end', 'report', 'relief', 'pact', 'offer', 'accept-offer', 'decline-offer', 'cancel-offer']);
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -63,18 +65,19 @@ function snapshot(room, viewer) {
   const { code, revision, hostId, members, game } = room;
   let publicGame = null;
   if (game) {
-    const { events, invitationSchedule, players, ...visible } = game;
+    const { events, invitationSchedule, pendingLetterPort, nextDemand, players, ...visible } = game;
     publicGame = {
       ...visible,
-      players: players.map(({ mission, ...player }) => ({
+      players: players.map(({ mission, missionChoices, ...player }) => ({
         ...player,
+        ...(player.id === viewer.id && missionChoices && { missionChoices }),
         ...((game.result || player.id === viewer.id) && mission && { mission })
       }))
     };
   }
   return {
     code, revision, hostId, viewerId: viewer.id,
-    members: members.map(({ id, name }) => ({ id, name })),
+    members: members.map(({ id, name, ai, connected }) => ({ id, name, ...(ai && { ai, connected }) })),
     game: publicGame
   };
 }
@@ -111,16 +114,67 @@ export function createApp({ dataDir = resolve(process.env.DATA_DIR ?? '.room-dat
     }
   }
 
+  function play(room, viewer, {revision, action}) {
+    if (!room.game) throw new HttpError(409, '房间尚未开局');
+    if (revision !== room.revision) throw new HttpError(409, '房间状态已更新，请重新选择行动');
+    if (!action || !ACTIONS.has(action.type)
+      || (action.type === 'sail' && typeof action.port !== 'string')
+      || (action.type === 'sell' && typeof action.good !== 'string')) {
+      throw new HttpError(400, '行动格式无效');
+    }
+    try {
+      room.game = applyAction(room.game, viewer.id, action);
+    } catch (error) {
+      throw new HttpError(422, error.message);
+    }
+    room.revision++;
+    save(room);
+  }
+
+  async function mcp(req,res) {
+    if (req.headers.origin && !['http://','https://'].some(protocol => req.headers.origin === protocol + req.headers.host)) {
+      throw new HttpError(403,'来源不匹配');
+    }
+    if (req.method !== 'POST') {
+      res.setHeader('Allow','POST');
+      throw new HttpError(405,'仅支持 POST');
+    }
+    const match = /^Bearer ([A-HJ-NP-Z2-9]{6})\.([A-Za-z0-9_-]{43})$/i.exec(req.headers.authorization ?? '');
+    const seat = () => {
+      if (match) {
+        const room = load(match[1]);
+        const viewer = room.members.find(m => m.ai && m.token === match[2]);
+        if (viewer) return {room,viewer};
+      }
+      throw new HttpError(401,'请使用房主签发的 AI 席位密钥');
+    };
+    const body = await readBody(req);
+    const {room,viewer} = seat();
+    if (!viewer.connected && body.method === 'initialize' && body.jsonrpc === '2.0' && body.params?.clientInfo?.name) {
+      viewer.connected = true;
+      room.revision++;
+      save(room);
+    }
+    return serveMcp(req,res,body,() => {
+      const {room,viewer} = seat();
+      return snapshot(room,viewer);
+    },(revision,action) => {
+      const {room,viewer} = seat();
+      play(room,viewer,{revision,action});
+      return snapshot(room,viewer);
+    });
+  }
+
   async function api(req, res, url) {
     const endpoint = url.pathname.slice(5);
     const code = (url.searchParams.get('code') ?? '').trim().toUpperCase();
     if (endpoint === 'state' && req.method === 'GET') {
       const room = load(code);
-      const viewer = room.members.find((member) => member.token === req.headers['x-player-token']);
+      const viewer = room.members.find((member) => !member.ai && member.token === req.headers['x-player-token']);
       if (!viewer) throw new HttpError(401, '请加入房间后查看状态');
       return json(res, 200, snapshot(room, viewer));
     }
-    if (req.method !== 'POST' || !['create', 'join', 'start', 'action', 'rematch'].includes(endpoint)) {
+    if (req.method !== 'POST' || !['create', 'join', 'start', 'action', 'rematch', 'add-ai', 'remove-ai', 'assist-ai'].includes(endpoint)) {
       throw new HttpError(404, '接口不存在');
     }
     const body = await readBody(req);
@@ -147,32 +201,51 @@ export function createApp({ dataDir = resolve(process.env.DATA_DIR ?? '.room-dat
       return json(res, 201, { ...snapshot(room, viewer), token: viewer.token });
     }
 
-    const viewer = room.members.find((member) => member.token === req.headers['x-player-token']);
+    const viewer = room.members.find((member) => !member.ai && member.token === req.headers['x-player-token']);
     if (!viewer) throw new HttpError(401, '房间身份无效，请从原浏览器重新进入');
+    if (endpoint === 'add-ai' || endpoint === 'remove-ai' || endpoint === 'assist-ai') {
+      if (room.hostId !== viewer.id) throw new HttpError(403, '只有房主可以管理 AI');
+      if (body.revision !== room.revision) throw new HttpError(409,'房间状态已更新，请重试');
+      if (endpoint === 'assist-ai') {
+        const ai = room.members.find(m => m.ai && m.id === decisionSeat(room.game));
+        if (!ai) throw new HttpError(409,'当前无需 AI 行动');
+        play(room,ai,{revision:body.revision,action:computerAction(room.game)});
+        return json(res,200,snapshot(room,viewer));
+      }
+      if (room.game) throw new HttpError(409,'开局后不能变更席位');
+      let bearer;
+      if (endpoint === 'add-ai') {
+        if (room.members.length >= 5) throw new HttpError(409,'房间已满');
+        let index = 1;
+        while (room.members.some(m => m.name === 'AI 船长 ' + index)) index++;
+        const ai = {...newMember('AI 船长 ' + index),ai:true,connected:false};
+        room.members.push(ai);
+        bearer = room.code + '.' + ai.token;
+      } else {
+        const index = room.members.findIndex(m => m.ai && m.id === body.id);
+        if (index < 0) throw new HttpError(404,'AI 席位不存在');
+        room.members.splice(index,1);
+      }
+      room.revision++;
+      save(room);
+      return json(res,200,{...snapshot(room,viewer),bearer});
+    }
     if (endpoint === 'start' || endpoint === 'rematch') {
       if (room.hostId !== viewer.id) throw new HttpError(403, '只有房主可以执行此操作');
       if (endpoint === 'start') {
         if (room.game) throw new HttpError(409, '本局已开始');
         if (room.members.length < 2) throw new HttpError(409, '至少需要 2 名玩家');
-        room.game = createGame(room.members, random);
+        if (room.members.some(m => m.ai && !m.connected)) throw new HttpError(409,'请先连接或移除待接入的 AI');
+        const mode = body.mode ?? 'standard';
+        if (!['standard', 'beginner'].includes(mode)) throw new HttpError(400, '未知游戏模式');
+        room.game = createGame(room.members, random, 8, mode);
       } else {
         if (!room.game?.result) throw new HttpError(409, '本局尚未结束');
         room.game = null;
       }
     } else {
-      if (!room.game) throw new HttpError(409, '房间尚未开局');
-      if (body.revision !== room.revision) throw new HttpError(409, '房间状态已更新，请重新选择行动');
-      const { action } = body;
-      if (!action || !ACTIONS.has(action.type)
-        || (action.type === 'sail' && typeof action.port !== 'string')
-        || (action.type === 'sell' && typeof action.good !== 'string')) {
-        throw new HttpError(400, '行动格式无效');
-      }
-      try {
-        room.game = applyAction(room.game, viewer.id, action);
-      } catch (error) {
-        throw new HttpError(422, error.message);
-      }
+      play(room,viewer,body);
+      return json(res,200,snapshot(room,viewer));
     }
     room.revision++;
     save(room);
@@ -184,6 +257,7 @@ export function createApp({ dataDir = resolve(process.env.DATA_DIR ?? '.room-dat
     res.setHeader('Referrer-Policy', 'no-referrer');
     try {
       const url = new URL(req.url, 'http://localhost');
+      if (url.pathname === '/mcp') return await mcp(req,res);
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
       if (!['GET', 'HEAD'].includes(req.method)) throw new HttpError(404, '页面不存在');
       const filename = url.pathname === '/' ? 'index.html' : url.pathname === '/print' ? 'print.html' : url.pathname.slice(1);

@@ -1,0 +1,131 @@
+import { active, buildCount, describe, neighbors, PORTS, returnPlan, DEPARTURE_PORT } from './game.js';
+import { EDICTS, TRIBUTES } from './court.js';
+import { MISSION_GUIDES, relation } from './campaign.js';
+import { signed, portGoal } from './leaders.js';
+
+export const decisionSeat = game => game && !game.result ? game.offer?.to ?? active(game).id : null;
+
+// Generate candidates only for the seat that can act. Both automated and MCP
+// captains use the same rule engine as the browser, including free actions.
+export function choices(game, id) {
+  if (!game || game.result) return [];
+  if (game.offer) {
+    const types = game.offer.to === id ? ['accept-offer','decline-offer'] :
+      game.offer.from === id ? ['cancel-offer'] : [];
+    return types.map(type => ({ action:{type} }));
+  }
+  const p = active(game);
+  if (p.id !== id) return [];
+  const actions = p.missionChoices ? p.missionChoices.map(mission => ({type:'choose-mission',mission})) : [
+    ...neighbors(p.port,game).map(port => ({type:'sail',port})),
+    ...['build','explore','pact','diplomacy','buy','resupply','relief','end'].map(type => ({type})),
+    ...Object.keys(p.cargo).map(good => ({type:'sell',good})),
+    ...(EDICTS[game.court.current].goods ? TRIBUTES : [undefined]).map(good => ({type:'report',good}))
+  ];
+  return actions.map(action => ({action,...describe(game,action)})).filter(info => info.enabled);
+}
+
+function tradeReply(game) {
+  const {give,take,to} = game.offer;
+  const ship = game.players.find(p => p.id === to);
+  const value = side => side.gold + side.supplies * (ship.supplies < 3 ? 1 : .4)
+    + side.amount * (TRIBUTES.includes(side.good) ? 4 : 3);
+  const reserve = take.amount && TRIBUTES.includes(take.good) && !ship.reported &&
+    !TRIBUTES.some(g => (ship.cargo[g] || 0) > (g === take.good ? take.amount : 0));
+  const safe = !reserve && !take.promise && (!take.supplies || ship.supplies - take.supplies + give.supplies >= 3);
+  return {type:safe && value(give) >= value(take) ? 'accept-offer' : 'decline-offer'};
+}
+
+// No lookahead into event decks, future invitations or another captain's letter.
+export function computerAction(game) {
+  if (game.offer) return tradeReply(game);
+  const p = active(game);
+  const moves = choices(game,p.id);
+  const can = (type,port) => moves.find(m => m.action.type === type && (!port || m.action.port === port))?.action;
+  const seat = game.turn;
+  const count = game.players.length;
+  const end = {type:'end'};
+  if (p.missionChoices) {
+    const affinity = [['india','gulf','passage'],['market','emporium'],['embassy','redsea'],['atlas','survey','pilots'],['provision']][p.role];
+    const rank = id => MISSION_GUIDES[id][0] - (affinity.includes(id) ? 2 : 0);
+    return {type:'choose-mission',mission:[...p.missionChoices].sort((a,b) => rank(a)-rank(b))[0]};
+  }
+  const at = p.port;
+  const mission = p.mission;
+  const early = ['pilots','straits'].includes(mission) ||
+    (count >= 3 && seat === 1 && !signed(game).has('champa'));
+  if (at === DEPARTURE_PORT) {
+    if (p.returned) return can('report') || end;
+    return can('sail',early ? 'champa' : 'melaka');
+  }
+
+  const plan = returnPlan(game,p);
+  const spare = plan.spare - Math.ceil(Math.max(0,plan.supplies - p.supplies) / 3);
+  const hasGift = TRIBUTES.some(g => p.cargo[g]);
+  const needGift = !hasGift && (game.round < 6 || EDICTS[game.court.current].goods);
+  const sell = moves.filter(m => m.action.type === 'sell' && !m.lastTribute)
+    .sort((a,b) => b.price - a.price)[0]?.action;
+  const sail = next => can('sail',next) || can('resupply') || can('relief') || sell || end;
+  const home = () => sail(plan.route[1]);
+  const explore = can('explore');
+  const pact = can('pact') || (moves.some(m => m.action.type === 'diplomacy' && !m.lastTribute) && can('diplomacy'));
+  const buy = can('buy');
+  const build = can('build');
+  const visited = id => p.diplomacy.includes(id) || p.discoveries.includes(id);
+  const invited = relation(game,at).invited;
+  const signedPorts = signed(game);
+
+  if (game.round >= 5 && spare <= 0) return home();
+  if (game.round >= 5 && needGift && TRIBUTES.includes(PORTS[at].good) && buy) return buy;
+  if (game.round >= 6 && EDICTS[game.court.current].map &&
+      p.discoveries.filter(id => id !== 'melaka').length < 2 && at !== 'melaka' && explore) return explore;
+  if (at === 'champa') {
+    if (sell && !p.markets.includes(at)) return sell;
+    if (pact && (mission !== 'pilots' || p.discoveries.includes(at) || game.round > 1)) return pact;
+    if (mission === 'pilots' && explore) return explore;
+    return sail('melaka');
+  }
+  if (at === 'melaka') {
+    if (game.round <= 2 && build && (!p.builds || mission === 'provision' ||
+        (game.round === 2 && buildCount(game) < count && game.ap <= count - buildCount(game) + 1))) return build;
+    if (pact) return pact;
+    if (game.round >= 5 || visited('sumatra')) {
+      if (build && (mission === 'provision' || p.builds === 1)) return build;
+      if (sell) return sell;
+      if (explore) return explore;
+      return home();
+    }
+    if (buy && !p.cargo.tin && ['market','india','emporium'].includes(mission)) return buy;
+    return sail('sumatra');
+  }
+
+  const merchant = ['market','emporium','provision'].includes(mission);
+  const frontier = ['hormuz','adan'].includes(at);
+  // Count distinct treaties, including near ports already covered by a
+  // travelling teammate. At Calicut choose a new destination while there is time.
+  const near = ['champa','melaka','sumatra','ceylon','calicut'];
+  const covered = new Set([...signedPorts,...near.filter(id => game.players.some(ship => ship.port === id))]);
+  const needsWest = covered.size < portGoal(count) && !visited('adan') && !visited('hormuz');
+  const charts = p.discoveries.filter(id => id !== 'melaka').length;
+  const preferHormuz = p.markets.length >= 2 && (relation(game,'hormuz').invited || signedPorts.has('adan'));
+  const far = mission === 'gulf' ? 'hormuz' : mission === 'redsea' ? 'adan' :
+    (mission === 'passage' || needsWest || (mission === 'survey' && charts < 4)) ?
+      (preferHormuz ? 'hormuz' : 'adan') : null;
+  const exploreFirst = at === 'ceylon' || (at === 'sumatra' && ['pilots','atlas','survey'].includes(mission));
+  const milestone = at === 'calicut' || frontier;
+  if (needGift && at === 'sumatra' && buy) return buy;
+  if (at === 'calicut' && far && !visited(far) && spare >= 4) {
+    if (far === 'adan' && charts < 2 && explore) return explore;
+    if (far === 'hormuz' && p.markets.length < 2 && buy && !p.cargo.porcelain) return buy;
+    if (far === 'hormuz' || charts >= 2 || relation(game,'adan').invited) return sail(far);
+  }
+  if (sell && !p.markets.includes(at) && (merchant || mission === 'straits' || mission === 'passage' || p.gold < 3)) return sell;
+  if (explore && (exploreFirst || (invited && !pact))) return explore;
+  if (pact && (milestone || invited || !signedPorts.has(at) || !far || ['embassy','straits','india','emporium'].includes(mission))) return pact;
+  if (explore && (milestone || ['atlas','survey'].includes(mission) || !pact && !visited(at))) return explore;
+  const westward = {sumatra:'ceylon',ceylon:'calicut'}[at];
+  if (westward && !visited(westward) && !visited('calicut') && spare >= 3) return sail(westward);
+  if (sell && spare >= 2 && (merchant || !p.markets.includes(at))) return sell;
+  if (explore && spare >= 2) return explore;
+  return home();
+}

@@ -12,7 +12,8 @@ test('联机身份、版本冲突、房间持久化和新一局', async (t) => {
   let app;
   let origin;
   async function listen() {
-    app = createApp({ dataDir, random: () => 0 });
+    let draws = 0;
+    app = createApp({ dataDir, random: () => ++draws === 5 ? 5/6 : 0 });
     await once(app.listen(0, '127.0.0.1'), 'listening');
     origin = 'http://127.0.0.1:' + app.address().port;
   }
@@ -47,19 +48,35 @@ test('联机身份、版本冲突、房间持久化和新一局', async (t) => {
   }
   await api('join', { code, body: { name: '第六位' }, status: 409 });
   await api('start', { code, token: guests[0].token, body: {}, status: 403 });
+  await api('start', { ...hostRoom, body: { mode: 'unknown' }, status: 400 });
   let snapshot = await api('start', { ...hostRoom, body: {} });
+  assert.equal(snapshot.game.mode, 'standard');
   assert.equal(snapshot.game.players.length, 5);
   assert.ok(!Object.hasOwn(snapshot.game, 'events'));
   assert.ok(!Object.hasOwn(snapshot.game, 'invitationSchedule'));
-  assert.ok(snapshot.game.players[0].mission);
+  assert.ok(!Object.hasOwn(snapshot.game, 'pendingLetterPort'));
+  assert.equal(snapshot.game.letterInvitation,null);
+  assert.ok(!Object.hasOwn(snapshot.game,'nextDemand'));
+  const options = snapshot.game.players[0].missionChoices;
+  assert.equal(options.length,2);
+  assert.ok(snapshot.game.players.slice(1).every(player => !Object.hasOwn(player,'missionChoices')));
   assert.ok(snapshot.game.players.slice(1).every(player => !Object.hasOwn(player, 'mission')));
   const guestSnapshot = await api('state', {code,token:guests[0].token});
-  assert.ok(guestSnapshot.game.players[1].mission);
+  assert.equal(guestSnapshot.game.players[1].missionChoices.length,2);
+  assert.ok(!Object.hasOwn(guestSnapshot.game.players[0],'missionChoices'));
   assert.ok(!Object.hasOwn(guestSnapshot.game.players[0], 'mission'));
   assert.ok(!JSON.stringify(snapshot).includes(guests[0].token));
   await api('join', { code, body: { name: '新人' }, status: 409 });
 
   assert.ok(snapshot.game.players.every(player => player.port === 'liujiagang'));
+  const choose = async (auth, mission, status = 200) => api('action',{...auth, status,
+    body:{revision:snapshot.revision, action:{type:'choose-mission',mission}}});
+  await choose(hostRoom,guestSnapshot.game.players[1].missionChoices[0],422);
+  snapshot = await choose(hostRoom,options[1]);
+  assert.equal(snapshot.game.ap,3);
+  assert.equal(snapshot.game.players[0].mission,options[1]);
+  assert.ok(!snapshot.game.players[0].missionChoices);
+  await choose(hostRoom,options[0],422);
   const stocks = snapshot.game.players[0].supplies;
   snapshot = await api('action', { ...hostRoom, body: { revision: snapshot.revision, action: {type:'sail',port:'melaka'} } });
   assert.equal(snapshot.game.ap,2);
@@ -73,7 +90,8 @@ test('联机身份、版本冲突、房间持久化和新一局', async (t) => {
   })));
   assert.deepEqual(concurrent.map((response) => response.status).sort(), [200, 409]);
   const synced = await api('state', { code, token: guests[0].token });
-  assert.equal(synced.game.version, 6);
+  assert.equal(synced.game.version, 8);
+  assert.ok(!Object.hasOwn(synced.game.players[0],'mission'));
   assert.equal(synced.game.players[0].gold, snapshot.game.players[0].gold - 1);
   assert.equal(synced.game.ap, 1);
   assert.equal(synced.game.motionSequence, 1);
@@ -93,6 +111,7 @@ test('联机身份、版本冲突、房间持久化和新一局', async (t) => {
   assert.equal(snapshot.game.turn, 1);
   assert.equal(snapshot.game.ap, 3);
   const guestAuth = {code,token:guests[0].token};
+  snapshot = await choose(guestAuth,snapshot.game.players[1].missionChoices[0]);
   snapshot = await api('action', { ...guestAuth, body: { revision: snapshot.revision, action: {type:'sail',port:'melaka'} } });
   const offer = await api('action', { ...guestAuth, body: { revision: snapshot.revision, action: {
     type: 'offer', to: host.viewerId, give: { gold: 1, promise: 'champa' }, take: { good: 'silk', amount: 1 }
@@ -107,19 +126,45 @@ test('联机身份、版本冲突、房间持久化和新一局', async (t) => {
   assert.equal(snapshot.game.offer,null);
   assert.equal(snapshot.game.ap, replies[0].status === 200 ? 1 : 2);
   const tokens = Object.fromEntries([host, ...guests].map((member) => [member.viewerId, member.token]));
+  let sawInvitation = false;
   while (!snapshot.game.result) {
+    const ship = snapshot.game.players[snapshot.game.turn];
+    if (ship.port === 'liujiagang') {
+      const auth = { code, token: tokens[ship.id] };
+      const own = await api('state', auth);
+      if (own.game.players[own.game.turn].missionChoices) {
+        snapshot = await choose(auth,own.game.players[own.game.turn].missionChoices[0]);
+      }
+    }
     snapshot = await api('action', {
       code, token: tokens[snapshot.game.players[snapshot.game.turn].id],
       body: { revision: snapshot.revision, action: snapshot.game.players[snapshot.game.turn].port === 'liujiagang' ? {type:'sail',port:'melaka'} : { type: 'end' } }
     });
+    if (snapshot.game.round === 2) {
+      assert.equal(snapshot.game.letterInvitation,'sumatra');
+      sawInvitation = true;
+    }
+    if (snapshot.game.round >= 3) assert.equal(snapshot.game.letterInvitation,null);
   }
+  assert.ok(sawInvitation);
   assert.equal(snapshot.game.result.success, false);
   assert.ok(snapshot.game.players.every(player => player.mission));
   await api('rematch', { code, token: guests[0].token, body: {}, status: 403 });
   snapshot = await api('rematch', { ...hostRoom, body: {} });
   assert.equal(snapshot.game, null);
   assert.equal(snapshot.members.length, 5);
-  snapshot = await api('start', { ...hostRoom, body: {} });
+  snapshot = await api('start', { ...hostRoom, body: { mode:'beginner' } });
+  assert.equal(snapshot.game.mode, 'beginner');
+  assert.ok(snapshot.game.players[0].mission);
+  assert.ok(snapshot.game.players.slice(1).every(p => !p.mission && !p.missionChoices));
+  assert.ok(!snapshot.game.demand);
+  await stop();
+  await listen();
+  const guestView = await api('state', { code, token: guests[0].token });
+  assert.equal(guestView.game.mode, 'beginner');
+  assert.ok(guestView.game.players[1].mission);
+  assert.ok(!guestView.game.players[0].mission);
+  snapshot = await api('action', { ...hostRoom, body: { revision: snapshot.revision, action: { type: 'sail', port: 'melaka' } } });
+  assert.equal(snapshot.game.ap, 2);
   assert.equal(snapshot.game.round, 1);
-  assert.equal(snapshot.game.ap, 3);
 });

@@ -1,6 +1,6 @@
 // Compare confirmed snapshots, never UI renders. Each item links to its live detail panel.
-import { active, describe, EVENTS, factoryActive, hasReturned, homePort, objectives, PORTS, wind } from './game.js';
-import { campaign, missionDone, relation } from './campaign.js';
+import { active, GOODS, currentEvent, describe, factoryActive, hasReturned, homePort, objectives, PORTS, wind } from './game.js';
+import { campaign, LETTER_REWARD, missionDone, relation } from './campaign.js';
 import { EDICTS, progress, TRIBUTES } from './court.js';
 import { allies, council, LEADERS } from './leaders.js';
 
@@ -23,6 +23,43 @@ export function edictTask(game) {
     edict.map ? '复命前须亲自探索两个外港。' : '',
     edict.goods ? '须交出一件香料、宝石、瓷器、珍珠或乳香。' : ''
   ].join('');
+}
+
+// Teaching is a local preference. Never put private mission details in a shared notification.
+export function lesson(before, game, viewerId, seen) {
+  if (!(game.version >= 8) || game.result || !before) return;
+  const tip = (tutorial, target, art, title, detail) =>
+    ({ tutorial, target, art, title, detail, round: game.round, priority: 68 });
+  if (before.round !== game.round) {
+    if (game.round === 3 && !seen.has('ports')) {
+      const { goal, count } = objectives(game).find(t => t.key === 'ports');
+      if (count < goal) return tip('ports','voyage','diplomacy','分头通使 · 同港只算一次',
+        `同港只计一次，还差 ${goal - count} 个不同缔约港。`);
+    }
+    if (game.round === 5 && !seen.has('wind')) return tip('wind','voyage','junk-0','季风已转 · 算算回程',
+      '向东顺风了。点船队详情看返航段数，回到刘家港还要留 1 点复命。');
+    if (game.round === 6 && !seen.has('report')) return tip('report','court','emperor','返航和复命是两步',
+      '先航回刘家港，再点永乐帝按第三诏复命。第 8 轮末前办妥。');
+  }
+  const playerId = viewerId ?? active(before).id;
+  const now = game.players.find(p => p.id === playerId);
+  const old = before.players.find(p => p.id === playerId);
+  if (!old || !now) return;
+  if (now.port !== old.port && now.port !== 'liujiagang') {
+    if (now.port === 'melaka' && !seen.has('factory') && game.round <= 2) {
+      return tip('factory','court','build','马六甲 · 建厂与缔约',
+        '点港口行动，进「船务」建厂，再到「出使」免礼缔约。第 2 轮末全队一起交差。');
+    }
+    if (relation(game,now.port).invited && !seen.has('invite')) return tip('invite','invitations','diplomacy','这里有邀约',
+      '在「出使」缔约可多得声望。探索过这里可以免礼，同轮其他船也能领奖。');
+    if (old.port === 'liujiagang' && !old.returned && !seen.has('sail')) return tip('sail','voyage','junk-0','首航花了 1 点',
+      '点港口行动，卖丝绸或探索。记得和队友分工，第 2 轮末要在马六甲完成第一诏。');
+  }
+  if (!seen.has('buy') && game.log.some(entry => entry.motion?.type === 'buy' &&
+      entry.motion.playerId === playerId && entry.motion.sequence > before.motionSequence)) {
+    return tip('buy','fleet-list','sell','货已入舱 · 找买家',
+      '在贸易面板点货物，海图会标出优先收购港。特产不能在原港出售。');
+  }
 }
 
 export function bulletins(before, game, viewerId = null) {
@@ -62,7 +99,7 @@ export function bulletins(before, game, viewerId = null) {
   }
 
   if (newRound && !game.result) {
-    const event = EVENTS[game.event];
+    const event = currentEvent(game);
     const turn = before && wind(before) !== wind(game);
     add('voyage','treasure-ship',`第 ${game.round} 轮 · ${event.name}`,
       (turn ? '季风转向，' : '') + wind(game) + '顺风。' + event.text, before ? 50 : 0);
@@ -72,11 +109,20 @@ export function bulletins(before, game, viewerId = null) {
         `还有 ${away} 支船队未回${home}。终局仅返航者争胜，复命另需 1 点。`,80);
     }
   }
+  if (game.demand && !game.result && (!before || game.demand[0] !== before.demand?.[0])) {
+    const orders = game.demand.map(id => PORTS[id].name + '求购' + GOODS[PORTS[id].gift]);
+    add('voyage','sell', game.round < 5 ? '商会求购 · 第 1–4 轮' : '商会换市 · 第 5–8 轮',
+      orders.join('、') + '。每船每港首次交货多得 2 金币。', before ? 60 : 0);
+  }
   if (campaign(game) && !game.result) {
     const open = game.invited.filter(id => relation(game,id).invited);
     const changed = !before || game.invited.some((id,i) => before.invited[i] !== id);
     if (changed && open.length) {
       add('invitations','diplomacy',before ? '列国发来新邀约' : '本期列国邀约',names(open) + '。应邀可获额外声望。',60);
+    }
+    if (game.letterInvitation && before?.letterInvitation !== game.letterInvitation) {
+      add('invitations','diplomacy',PORTS[game.letterInvitation].name + ' · 临时邀约',
+        `仅本轮开放。每支应邀缔约的船都获额外 ${LETTER_REWARD} 声望；探索可免礼。`,70);
     }
     const closing = open.filter(id => relation(game,id).closing && (!before || !relation(before,id).closing));
     if (closing.length) add('invitations','diplomacy','邀约本轮末截止',names(closing) + '仍可应邀，同轮缔约同赏。',55);
@@ -95,12 +141,14 @@ export function bulletins(before, game, viewerId = null) {
       if (changes.length) add('leaders','build','港口补给 +1',changes.join('，') + '。加成不叠加。',30);
       if (unlocked.length) add('leaders','diplomacy','解锁免礼缔约',names(unlocked) + '的全队免礼条件已满足。',45);
     }
-    if (!before) add('mission','explore','密函待阅','请私下点开右上角「密函」，拆阅本船的密封使命。',55);
+    if (!before) add('mission','explore','密函待阅', game.version >= 8 && game.mode !== 'beginner'
+      ? '点右上角「密函」。轮到你时私选一封，选好即可启航。'
+      : '请私下点开右上角「密函」，拆阅本船的密封使命。',55);
     // Never signal private progress to the other people at a shared screen.
     if (before && viewerId !== null) {
       const me = game.players.find(p=>p.id===viewerId);
       const old = before.players.find(p=>p.id===viewerId);
-      if (me && old && missionDone(me) && !missionDone(old)) {
+      if (me && old && !old.missionChoices && missionDone(me) && !missionDone(old)) {
         add('mission','explore','密函有新进展','仅本人可查阅，请打开密封使命。',65);
       }
     }

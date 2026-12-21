@@ -35,6 +35,7 @@ export function propose(game, player, action, goods, ports, capacity) {
   if (!recipient) throw new Error('请选择另一支船队');
   const give = bundle(action.give, goods, ports);
   const take = bundle(action.take, goods, ports);
+  if (game.mode === 'beginner' && (give.promise || take.promise)) throw new Error('新手模式不使用外交承诺');
   const carries = side => side.gold || side.supplies || side.amount;
   if (!carries(give) && !carries(take) && !give.promise && !take.promise) throw new Error('请填写交易内容');
   available(player, recipient, give, take, capacity);

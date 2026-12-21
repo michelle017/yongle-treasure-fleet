@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { active, applyAction, createGame, describe, neighbors, objectives, settlement } from '../public/game.js';
+import { active, applyAction, createGame, currentEvent, describe, neighbors, objectives, settlement } from '../public/game.js';
+import { drawLetterPort, invitationPorts } from '../public/campaign.js';
 
 const fresh = () => createGame([{ id: 'a', name: '甲' }, { id: 'b', name: '乙' }], () => 0, 4);
 const act = (game, type, params = {}) => applyAction(game, active(game).id, { type, ...params });
@@ -100,7 +101,7 @@ test('交易能让三人局第二支船拿到方物并完成末诏', () => {
 });
 
 
-const voyage = () => createGame([{id:'a',name:'甲'},{id:'b',name:'乙'}], () => 0);
+const voyage = () => createGame([{id:'a',name:'甲'},{id:'b',name:'乙'}], () => 0, 7);
 const sail = (g, port) => act(g, 'sail', { port });
 
 test('首航和返航均扣行动点和补给，只有出过海的船算返航', () => {
@@ -108,7 +109,7 @@ test('首航和返航均扣行动点和补给，只有出过海的船算返航',
   assert.deepEqual(game.players.map(p=>p.port), ['liujiagang','liujiagang']);
   assert.equal(objectives(game).find(t=>t.key==='returned').count,0);
   assert.throws(()=>act(game,'build'),/先从刘家港启航/);
-  assert.throws(()=>sail(game,'champa'),/不可直达/);
+  assert.throws(()=>sail(game,'sumatra'),/不可直达/);
   const arrived = sail(game,'melaka');
   assert.equal(arrived.ap,2);
   assert.equal(active(arrived).supplies,active(game).supplies-1);
@@ -125,6 +126,79 @@ test('首航和返航均扣行动点和补给，只有出过海的船算返航',
   assert.equal(away.turn,1);
   assert.equal(away.ap,3);
   assert.equal(objectives(away).find(t=>t.key==='returned').count,0);
+});
+
+test('新局可先去占城并由原路返刘家港，旧局仍仅直达马六甲', () => {
+  const game = voyage();
+  game.event = 1;
+  assert.deepEqual(neighbors('liujiagang',game), ['melaka','champa']);
+  const arrived = sail(game,'champa');
+  assert.equal(arrived.ap,2);
+  assert.equal(active(arrived).supplies,active(game).supplies-1);
+  arrived.round = 6;
+  const home = sail(arrived,'liujiagang');
+  assert.equal(home.ap,1);
+  assert.equal(active(home).supplies,active(arrived).supplies-1);
+  assert.equal(active(home).returned,true);
+  const old = createGame([{id:'a',name:'甲'},{id:'b',name:'乙'}], () => 0,6);
+  assert.throws(()=>sail(old,'champa'),/不可直达/);
+});
+
+test('远方来信按轮次抽未展示的港口，第七轮才翻到不触发', () => {
+  const {invitationSchedule: schedule} = voyage();
+  for (const [round,port] of [[2,'sumatra'],[3,'ceylon'],[4,'ceylon'],[5,'adan'],[6,'adan'],[7,null],[8,null]]) {
+    const events = new Array(7).fill(0);
+    events[round-2] = 5;
+    assert.equal(drawLetterPort(events,schedule,()=>0),port);
+  }
+});
+
+test('来信只触发一次，临时和常规邀约可同时开放，两席同港同赏', () => {
+  let game = voyage();
+  game.events = [5,5,0,0,0,0,0];
+  game.pendingLetterPort = 'sumatra';
+  game.players.forEach(p=>Object.assign(p,{port:'sumatra',discoveries:['sumatra']}));
+  game = act(act(game,'end'),'end');
+  assert.equal(game.letterInvitation,'sumatra');
+  assert.equal(game.pendingLetterPort,null);
+  assert.match(currentEvent(game).text,/苏门答腊.*\+2/);
+  assert.deepEqual(invitationPorts(game), [...game.invitationSchedule[0],'sumatra']);
+  assert.equal(describe(game,{type:'pact'}).invitation,2);
+  const regular = structuredClone(game);
+  active(regular).port = 'champa';
+  active(regular).discoveries.push('champa');
+  const normalAward = describe({...regular,event:0,letterInvitation:null},{type:'pact'}).amount;
+  assert.equal(describe(regular,{type:'pact'}).amount,normalAward);
+  assert.equal(describe(regular,{type:'pact'}).invitation,3);
+  game = act(game,'pact');
+  game = act(game,'end');
+  assert.equal(describe(game,{type:'pact'}).invitation,2);
+  game = act(game,'pact');
+  game = act(game,'end');
+  assert.equal(game.round,3);
+  assert.equal(game.letterInvitation,null);
+  assert.deepEqual(game.invited,game.invitationSchedule[1]);
+  assert.deepEqual(game.claimedInvitations,[]);
+  assert.equal(currentEvent(game).text,'每次外交多获得 1 声望。');
+});
+
+test('售货与献礼提示最后一件复命方物，免礼和海图复命无需提示', () => {
+  const game = voyage();
+  Object.assign(active(game),{port:'ceylon',cargo:{spice:1,silk:2}});
+  assert.equal(describe(game,{type:'diplomacy'}).lastTribute,true);
+  assert.equal(describe(game,{type:'sell',good:'spice'}).lastTribute,true);
+  assert.equal(describe(game,{type:'pact'}).lastTribute,false);
+  assert.equal(describe(game,{type:'sell',good:'silk'}).lastTribute,false);
+  active(game).cargo.pearl = 1;
+  assert.equal(describe(game,{type:'diplomacy'}).lastTribute,false);
+  delete active(game).cargo.pearl;
+  game.round = 6;
+  game.court.current = 'atlas';
+  assert.equal(describe(game,{type:'diplomacy'}).lastTribute,false);
+  game.court.current = 'tribute';
+  assert.equal(describe(game,{type:'diplomacy'}).lastTribute,true);
+  active(game).reported = true;
+  assert.equal(describe(game,{type:'diplomacy'}).lastTribute,false);
 });
 
 test('母港航线减免有下限，补给不足不得返航，马六甲不能复命或获得返航奖励', () => {
@@ -182,7 +256,7 @@ test('四人八轮征途可在末轮返航复命，完整保留超过 96 条的�
     return seed / 4294967296;
   };
   const members = ['甲', '乙', '丙', '丁'].map(name => ({ id: name, name }));
-  let game = createGame(members, random);
+  let game = createGame(members, random, 7);
   const rounds = [
     ['sail:melaka build pact', 'sail:melaka build pact', 'sail:melaka build pact', 'sail:melaka build pact'],
     ['sail:sumatra pact buy', 'buy sail:champa sell:tin', 'sail:sumatra pact explore', 'sail:sumatra pact buy'],

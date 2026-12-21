@@ -15,7 +15,7 @@ export const EDICTS = Object.freeze({
   },
   envoy: {
     name: '通使西洋', stage: 2, rounds: '3–5', due: 5, reward: '全员金币 +2',
-    line: '官厂已立，遣使携礼，往西洋诸国修好。',
+    line: '遣使携礼，往西洋诸国修好。',
     task: '在锡兰、古里、忽鲁谟斯、亚丁或木骨都束完成一次外交。'
   },
   survey: {
@@ -81,6 +81,13 @@ export function reportReason(game, player, good) {
   return '';
 }
 
+export function spendsLastTribute(game, player, good) {
+  const edict = EDICTS[game.court?.current];
+  return Boolean(edict && !player.reported && (game.round < 6 || edict.goods)
+    && TRIBUTES.includes(good) && player.cargo[good] === 1
+    && TRIBUTES.every(id => id === good || !player.cargo[id]));
+}
+
 // Check at the end of the last seat's turn, before changing rounds or scoring.
 export function reviewCourt(game) {
   const court = game.court;
@@ -93,10 +100,10 @@ export function reviewCourt(game) {
   court.verdicts.push({ id, seals });
   if (edict.stage === 1) {
     if (passed) for (const player of game.players) player.supplies = Math.min(8, player.supplies + 2);
-    court.current = passed ? 'envoy' : 'survey';
+    court.current = passed || game.mode === 'beginner' ? 'envoy' : 'survey';
   } else if (edict.stage === 2) {
     if (passed) for (const player of game.players) player.gold += 2;
-    court.current = passed ? 'tribute' : sealCount(court) ? 'atlas' : 'amends';
+    court.current = passed || game.mode === 'beginner' ? 'tribute' : sealCount(court) ? 'atlas' : 'amends';
   }
   return {
     title: '永乐帝批复 · ' + edict.name + (passed ? '已成' : '未成'),
