@@ -73,7 +73,7 @@ test('联机身份、版本冲突、房间持久化和新一局', async (t) => {
   })));
   assert.deepEqual(concurrent.map((response) => response.status).sort(), [200, 409]);
   const synced = await api('state', { code, token: guests[0].token });
-  assert.equal(synced.game.version, 5);
+  assert.equal(synced.game.version, 6);
   assert.equal(synced.game.players[0].gold, snapshot.game.players[0].gold - 1);
   assert.equal(synced.game.ap, 1);
   assert.equal(synced.game.motionSequence, 1);

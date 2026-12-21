@@ -51,7 +51,7 @@ test('交换须对方确认，成功才花发起方行动点，资源及承诺�
   assert.throws(()=>act(game,'offer',{to:'b',give:{gold:1},take:{}}),/同一港口/);
 });
 
-test('二号船队用完末点后继续先手，新回合的三点与上一轮扣点分别记录', () => {
+test('二号船队用完末点后交回一号，新回合的三点与上一轮扣点分别记录', () => {
   let game = sail(voyage(), 'melaka');
   game = act(game, 'end');
   game = sail(game, 'melaka');
@@ -60,7 +60,7 @@ test('二号船队用完末点后继续先手，新回合的三点与上一轮�
   game = act(game, 'build');
   assert.equal(game.ap, 1);
   game = act(game, 'pact');
-  assert.equal(active(game).id, 'b');
+  assert.equal(active(game).id, 'a');
   assert.equal(game.round, 2);
   assert.equal(game.ap, 3);
   assert.equal(game.log[1].round, 1);
@@ -162,12 +162,12 @@ test('双船从刘家港开航，建设通使后携方物回刘家港，八轮�
     }
   };
   for (let i=0;i<2;i++) play('sail melaka','build','pact');
-  play('sell silk','sail sumatra','diplomacy', 'buy','sail champa','diplomacy');
+  play('buy','sail champa','diplomacy', 'sell silk','sail sumatra','diplomacy');
   play('sail melaka','sail sumatra','buy', 'buy','sail ceylon','diplomacy');
-  play('buy','sail calicut','explore', 'sail ceylon','sail calicut','pact');
+  play('sail ceylon','sail calicut','pact', 'buy','sail calicut','explore');
   for (let i=0;i<2;i++) play('resupply','sail ceylon','sail sumatra');
   assert.equal(game.court.current,'tribute');
-  for (const item of ['gem','spice']) play('sail melaka','sail liujiagang','report '+item);
+  for (const item of ['spice','gem']) play('sail melaka','sail liujiagang','report '+item);
   play('end','end','end','end');
   assert.equal(game.ap,0);
   assert.equal(game.result.success,true);

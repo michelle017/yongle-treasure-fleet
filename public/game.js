@@ -1,6 +1,6 @@
-import { campaign, DEPARTURE_PORT, hasDeparture, hasReturned, homePort, INVITATION_ROUNDS, invitationValue, makeCampaign, MISSION_POINTS, missionDone, relation } from './campaign.js';
+import { campaign, fixedOrder, DEPARTURE_PORT, hasDeparture, hasReturned, homePort, INVITATION_ROUNDS, invitationValue, makeCampaign, MISSION_POINTS, missionDone, relation } from './campaign.js';
 import { EXCHANGE_REPLIES, propose, reply } from './exchange.js';
-import { LEADERS, WEST, portGoal, signed, council, dealRoles, award, returnsGold, startingGold, startingSupplies, reportGoal } from './leaders.js';
+import { LEADERS, WEST, portGoal, allies, requirement, council, dealRoles, award, returnsGold, startingGold, startingSupplies, reportGoal } from './leaders.js';
 import { EDICTS, newCourt, reportReason, reviewCourt, sealCount } from './court.js';
 
 export const GOODS = Object.freeze({
@@ -47,7 +47,7 @@ export const EVENTS = Object.freeze([
   { name: '远方来信', text: '每次外交多获得 1 声望。' }
 ]);
 
-export function createGame(members, random = Math.random, version = 5) {
+export function createGame(members, random = Math.random, version = 6) {
   const roles = version >= 3 ? dealRoles(random) : [0,1,2,3,4];
   const events = Array.from({ length: 7 }, () => Math.floor(random() * EVENTS.length));
   const expansion = version >= 4 ? makeCampaign(random) : null;
@@ -56,6 +56,7 @@ export function createGame(members, random = Math.random, version = 5) {
       relations: {}, invitationSchedule: expansion.schedule, invited: expansion.schedule[0],
       claimedInvitations: [], offer: null, offerMade: false, promises: []
     }),
+    ...(version >= 6 && { factoryReady: false }),
     version,
     court: newCourt(), round: 1, turn: 0, ap: 3, event: 0, market: {}, sailed: false, motionSequence: 0,
     events,
@@ -106,17 +107,21 @@ export function soleTreaties(game, player) {
 export function settlement(game) {
   const tasks = objectives(game);
   const success = tasks.every(({ count, goal }) => count >= goal);
+  const compare = (a, b) => b.score - a.score || b.sole - a.sole ||
+    (fixedOrder(game) ? b.charts - a.charts || b.gold - a.gold : 0);
   const ranking = game.players.map((player, order) => {
     const returned = hasReturned(game, player);
     const missionBonus = returned && missionDone(player) ? MISSION_POINTS : 0;
     return {
       id: player.id, name: player.name, score: score(player) + missionBonus,
+      ...(fixedOrder(game) && { charts: player.discoveries.length, gold: player.gold }),
       missionBonus, sole: council(game) ? soleTreaties(game, player) : 0, order, returned
     };
-  }).sort((a, b) => b.score - a.score || b.sole - a.sole || a.order - b.order);
+  }).sort((a, b) => compare(a, b) || a.order - b.order);
   const eligible = success ? ranking.filter(p => p.returned) : [];
-  const winners = eligible.filter((p,i) => i === 0 || (council(game) && p.score === eligible[0].score && p.sole === eligible[0].sole)).map(p => p.id);
-  return { success, ranking, winner: winners[0] ?? null, winners, tasks };
+  const winners = eligible.filter((p,i) => i === 0 || (council(game) && compare(p, eligible[0]) === 0)).map(p => p.id);
+  const winner = fixedOrder(game) && winners.length > 1 ? null : winners[0] ?? null;
+  return { success, ranking, winner, winners, tasks };
 }
 
 export function chartRoutes(game) {
@@ -149,6 +154,8 @@ function allowed(label, detail, reason) {
   return { label, detail, enabled: !reason, reason: reason || '' };
 }
 
+export const factoryActive = game => fixedOrder(game) ? game.factoryReady : buildCount(game) >= 2;
+
 export function describe(game, action) {
   const player = active(game);
   const port = PORTS[player.port];
@@ -177,7 +184,7 @@ export function describe(game, action) {
         action.good === port.good ? '本地特产不可出售' : !held && '货舱无此商品') };
     }
     case 'resupply': {
-      const harborBonus = (player.port === 'melaka' && buildCount(game) >= 2)
+      const harborBonus = (player.port === 'melaka' && factoryActive(game))
         || (campaign(game) && relation(game, player.port).allied);
       const amount = 3 + Number(game.event === 4) + Number(harborBonus);
       return {
@@ -198,8 +205,8 @@ export function describe(game, action) {
       const amount = Math.max(0, base - fatigue) + Number(interpreter) + Number(game.event === 5) + invitation;
       const gold = Number(council(game) && returnsGold(player.port));
       const waived = mood.invited && player.discoveries.includes(player.port);
-      const unmet = pact ? !waived && !leader.accepts(player, signed(game))
-        && (leader.need + (mood.invited ? '，或探索此港后回访' : '')) : !player.cargo[port.gift] && '缺少指定礼品';
+      const unmet = pact ? !waived && !leader.accepts(player, allies(game))
+        && (requirement(game, leader) + (mood.invited ? '，或探索此港后回访' : '')) : !player.cargo[port.gift] && '缺少指定礼品';
       return {
         gold, invitation,
         ...allowed(pact ? leader.offer : '外交', `${pact ? '免礼' : '交付' + GOODS[port.gift]} · +${amount} 声望${gold ? ' · +1 金币' : ''}`,
@@ -252,13 +259,28 @@ function spendActionPoint(game, title, detail, kind, { motion, supplies = 0 } = 
   if (--game.ap === 0) nextTurn(game);
 }
 
+function firstSeat(game) {
+  return council(game) && !fixedOrder(game) ? (game.round - 1) % game.players.length : 0;
+}
+
+function confirmRound(game) {
+  for (const [id, state] of Object.entries(game.relations)) {
+    if (relation(game, id).closing) game.claimedInvitations.push(id);
+    state.allied = true;
+  }
+  game.factoryReady = buildCount(game) >= 2;
+}
+
 function nextTurn(game) {
   if (campaign(game)) game.offerMade = false;
-  const first = council(game) ? (game.round - 1) % game.players.length : 0;
+  // In fixed order each ship has exactly one turn per round, so sales expire here.
+  if (fixedOrder(game)) game.market = {};
+  const first = firstSeat(game);
   const next = (game.turn + 1) % game.players.length;
   if (next !== first) {
     game.turn = next;
   } else {
+    if (fixedOrder(game)) confirmRound(game);
     const review = reviewCourt(game);
     if (review) appendLog(game, review.title, review.detail, 'seal');
     if (game.round === 8) {
@@ -268,16 +290,16 @@ function nextTurn(game) {
       return;
     }
     game.round++;
-    game.turn = council(game) ? (game.round - 1) % game.players.length : 0;
+    game.turn = firstSeat(game);
     game.event = game.events[game.round - 2];
-    game.market = {};
+    if (!fixedOrder(game)) game.market = {};
     const phase = INVITATION_ROUNDS.indexOf(game.round);
     if (campaign(game) && phase > 0) {
       game.invited = game.invitationSchedule[phase];
       game.claimedInvitations = [];
       appendLog(game, '列国发出新邀约', game.invited.map(id => PORTS[id].name).join('、'), 'seal');
     }
-    appendLog(game, `第 ${game.round} 轮 · ${EVENTS[game.event].name}`, `季风${wind(game)}。市场报价已刷新。`, 'wind');
+    appendLog(game, `第 ${game.round} 轮 · ${EVENTS[game.event].name}`, `季风${wind(game)}。${fixedOrder(game) ? '按固定座次行动。' : '市场报价已刷新。'}`, 'wind');
   }
   game.ap = 3;
   game.sailed = false;
@@ -346,14 +368,16 @@ export function applyAction(state, playerId, action) {
       if (action.type === 'diplomacy') adjustCargo(player, port.gift, -1);
       player.diplomacy.push(player.port);
       if (campaign(game)) {
-        game.relations[player.port] = { allied: true, lastRound: game.round };
-        if (info.invitation) game.claimedInvitations.push(player.port);
+        const allied = !fixedOrder(game) || relation(game, player.port).allied;
+        game.relations[player.port] = { allied, lastRound: game.round };
+        if (info.invitation && !fixedOrder(game)) game.claimedInvitations.push(player.port);
       }
       player.gold += info.gold;
       player.fame += info.amount;
       detail = council(game)
         ? `与${LEADERS[player.port].name}缔约，${action.type === 'pact' ? '免礼' : '交付' + GOODS[port.gift]}，声望 +${info.amount}${info.gold ? '，金币 +1' : ''}。`
         : `在${port.name}交付${GOODS[port.gift]}，获得外交印章和 ${info.amount} 声望。`;
+      if (fixedOrder(game) && info.invitation) detail += `含邀约 +${info.invitation}，本轮其他船仍可应邀。`;
       break;
     case 'explore':
       player.discoveries.push(player.port);

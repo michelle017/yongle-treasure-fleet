@@ -131,35 +131,6 @@ header p span { font:700 14pt var(--song); color:var(--ink); }
 .flat-ship { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #334c40; color: #fff2c9; width: 15mm; height: 15mm; border-radius: 50%; box-shadow: inset 0 0 0 .7mm var(--suit); }
 .flat-ship img { width: 11mm; height: 9mm; object-fit: contain; }
 .flat-ship b { line-height: 1; }
-.fleets { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; }
-.score-sheet { height:56mm; padding:2mm; background:#fff9e9; border-top:1.2mm solid var(--ink); }
-.score-sheet h3 { font-size:12pt; margin:0 0 1mm; }
-.score-sheet small, .score-sheet table { font-size:8pt; }
-.score-sheet table { width:100%; border-collapse:collapse; background:#fffefa; }
-.score-sheet th, .score-sheet td { border:.25mm solid #b8a77d; height:6.1mm; }
-.score-sheet thead { color:#ffedbf; background:var(--ink); }
-.score-sheet tbody th { color:var(--suit); }
-.score-sheet p { margin-top:1mm; font-size:7.4pt; line-height:1.2; }
-.fleet-sheet { padding: 2mm; height: 56mm; border-top: 1.2mm solid var(--suit); color: #203a31; background: #faf5e6; }
-.fleet-title { display: flex; align-items: center; gap: 2mm; height: 9mm; border-bottom: .28mm solid var(--suit); }
-.fleet-title img { width:13mm; height:9mm; object-fit:contain; }
-.fleet-title strong { font-size: 13pt; }
-.fleet-title span { margin-left: auto; font-size: 8pt; }
-.fleet-values { display: grid; grid-template-columns: repeat(4,1fr); gap: 1mm; font-size: 8pt; padding: 2mm 0; }
-.fleet-goods { border-top: .22mm solid #c2b998; border-bottom: .22mm solid #c2b998; padding: .8mm 0; }
-.fleet-goods > strong, .fleet-harbors > strong { font-size: 8pt; }
-.fleet-goods div { display: grid; grid-template-columns: repeat(8,1fr); font-size: 7.5pt; white-space: nowrap; }
-.fleet-harbors div { display: grid; grid-template-columns: repeat(9,1fr); text-align: center; align-items: center; font-size: 7pt; line-height: 1.6; }
-.market-table { width: 100%; border-collapse: collapse; font-size: 11pt; text-align: center; }
-.market-table tr { height: 11mm; }
-.market-table th, .market-table td { border: .28mm solid #9d9276; }
-.market-table th { background: #e6dec3; padding: 1mm 2mm; }
-.market-table .blocked { color: #7c7f67; background: #e2e4d5; }
-.public-track { margin-top: 5mm; display: grid; gap: 3mm; grid-template-columns: repeat(4,1fr); }
-.public-track article { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 2mm; border: .3mm solid #a28e65; padding: 2mm 3mm; background: #f2ead6; }
-.public-track strong { font-size: 13pt; }
-.public-track span:not([data-icon]) { font-size: 9pt; grid-column: 2; }
-.public-track i { display: block; grid-column: 1 / -1; height: 6mm; border-bottom: .3mm dotted #67583e; }
 .rule-set { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; margin-bottom: 4mm; }
 .rule-set article { padding: 2mm 3mm; border: .28mm solid #b7a483; background: #f5eddb; }
 .rule-set h3 { width:32mm; font-size:11pt; height:7.5mm; margin:0 0 1mm; }
@@ -172,51 +143,16 @@ header p span { font:700 14pt var(--song); color:var(--ink); }
   .screen-tools { display: none; }
   .page { margin: 0; }
 }
-.paper-relations, .promise-log { width:100%; border-collapse:collapse; text-align:center; font-size:9pt; }
-.paper-relations { margin-top:3mm; }
-.paper-relations caption { text-align:left; color:#76462c; font-weight:700; margin-bottom:1mm; }
-.paper-relations th, .paper-relations td, .promise-log th, .promise-log td { height:7mm; padding:.5mm 1mm; border:.28mm solid #b7a483; }
-.paper-relations th, .promise-log th { background:#eee5ce; }
-.tabletop { display:grid; grid-template-columns:1fr 1fr; gap:4mm; font-size:9pt; }
-.tabletop > section { min-width:0; border:.28mm solid #b7a483; padding:3mm; }
-.tabletop h3 { margin:0 0 2mm; width:49mm; height:11mm; font-size:15pt; }
-.tabletop h4 { margin:2.5mm 0 1.5mm; font-size:11pt; color:#76462c; }
-.tabletop ol { margin:0; padding-left:5mm; }
-.tabletop li { line-height:1.4; }
-.tabletop li + li { margin-top:1.5mm; }
-.invitation-slots { display:grid; grid-template-columns:repeat(3,1fr); gap:2mm; margin-top:3mm; }
-.invitation-slot { display:grid; justify-items:center; align-items:center; gap:.8mm; background:#f0e5ca; padding:1.1mm; }
-.tile-well { display:grid; place-items:center; width:34mm; height:23mm; border:.3mm dashed #ac935b; color:#6f6251; font-size:8pt; }
 .invitation-pool { display:grid; grid-template-columns:12mm repeat(3,33mm); align-items:center; gap:2mm; }
 .invitation-pool + .invitation-pool { margin-top:2mm; }
 .invitation-tile { width:33mm; height:22mm; display:grid; place-content:center; justify-items:center; gap:.5mm; background:#f2dbac; color:#653a26; }
 .invitation-tile strong { font-size:13pt; }
 .invitation-tile small { font-size:7.5pt; }
 .invitation-tile b { font-size:8.5pt; }
-.trade-offer { margin-top:2mm; border:.28mm solid #b7a483; background:#f9f4e7; padding:2mm; }
-.trade-offer > p:first-child { font-weight:700; }
-.printed-trade-sides { display:grid; grid-template-columns:1fr 1fr; gap:2mm; margin:2mm 0; }
-.trade-side { background:#fffefa; padding:1mm 1.6mm; border:.23mm dotted #a68f66; }
-.trade-side h4 { margin:1mm 0 2mm; font-size:9.5pt; }
-.trade-side p { line-height:2.15; }
-.promise-log { margin-top:2mm; }
-.promise-log td:last-child { width:18mm; }
 .invitation-cut-sheet { grid-column:span 2; padding:2mm 4mm; background:#fcf7e8; border:.28mm solid #b7a483; }
 .invitation-cut-sheet h3 { margin:0 0 2mm; font-size:13pt; color:#76462c; }
-.paper-pact-flow strong { color:#765238; }
-
-.market-table thead th,.paper-relations thead th,.promise-log th { color:#ffe7ab; background:var(--ink); }
-.market-table tbody th,.paper-relations tbody th { color:var(--ink); background:#f7ebd0; }
-.market-table .blocked { background:#d3e1d8; }
-.public-track article { border-top:1mm solid var(--ink); }
 .court-note { border-left:1.1mm solid var(--red); padding:1.5mm 3mm; background:#f6e5c2; color:#752e1a; font-size:9pt; line-height:1.45; margin-bottom:1mm; }
-.fleet-title strong { color:var(--suit); }
-.fleet-sheet { background:linear-gradient(#faf0da,#fffdf4 50%); }
-.paper-invitations h3 { --face:var(--lacquer); }
 .invitation-tile { color:#fff0c2; background:linear-gradient(130deg,#9e3724,#701711); outline:.6mm double #e5b465; outline-offset:-1.35mm; }
-.invitation-slot { background:#d9e7df; }
-.tile-well { background:#fffaf1; }
-.dock-board { background:#103a36; color:#ffeabd; padding:2.5mm; }
 .dock-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.6mm; }
 .berth { border:.55mm double #cc9d5c; padding:1mm; background:linear-gradient(#0d292ca8,#10343488),url('/assets/sea-chart.webp') 50% 95% / 180% auto; }
 .berth.liujiagang { background:#822719; }
@@ -226,16 +162,6 @@ header p span { font:700 14pt var(--song); color:var(--ink); }
 .moorings { gap:1mm; padding:.8mm 0; }
 .moorings span { display:grid; place-items:center; background:#fbebc9; color:var(--suit); width:16mm; height:16mm; border-radius:50%;
   border:.75mm double var(--suit); font:700 12pt var(--song); }
-.dock-board p { font-size:8pt; margin-top:1.6mm; text-align:center; }
-.supplies { display:grid; grid-template-columns:1fr 1fr; gap:2mm 3mm; margin-top:3mm; }
-.supply-track,.rations { height:16mm; display:flex; align-items:center; justify-content:space-evenly; background:#fff6df; }
-.supply-track strong { color:var(--suit); width:23mm; font-size:10pt; text-align:center; }
-.supply-track small { display:block; font:8pt "PingFang SC",sans-serif; }
-.supply-track span { border:.35mm solid var(--suit); width:11.5mm; height:11.5mm; display:grid; place-items:center; font-size:11pt; }
-.rations { font-size:8pt; background:transparent; }
-.ration { width:10mm; height:10mm; padding:.65mm; background:var(--suit); }
-.ration img { width:100%; height:100%; object-fit:contain; }
-
 /* Optional folded figures. Each printed face has the same height and fold line. */
 .fleet-guide, .figure-row { display:grid; grid-template-columns:repeat(5,1fr); gap:2.5mm; }
 .fleet-guide article { background:linear-gradient(#052522c9,#0525229e),url('/assets/sea-chart.webp') 60% 62% / cover; border:.75mm double var(--gold); }
@@ -255,3 +181,62 @@ header p span { font:700 14pt var(--song); color:var(--ink); }
 .role .medal .product-art:first-of-type { width:22mm; height:28mm; }
 .role .medal .product-art:last-of-type { width:29mm; height:24mm; }
 
+
+/* Cut pieces use straight, shared edges for batch trimming. */
+.token-set { margin:0 auto 2.2mm; width:270mm; }
+.token-line, .goods-row { display:flex; align-items:center; }
+.token-line { height:15mm; }
+.token-line h3 { margin:0; width:35mm; background:var(--suit); color:#fff3cb; text-align:center; font-size:12pt; }
+.token-line h3 small { display:block; font:8pt "PingFang SC",sans-serif; }
+.ship-seal { width:11mm; height:11mm; background:var(--suit); color:#fff8d2; text-align:center;
+  font:700 14pt/10mm var(--song); outline:.55mm double #ffd681; outline-offset:-1mm; }
+.proof { width:18mm; height:15mm; display:grid; place-content:center; justify-items:center; color:var(--ink); background:#e7f0e6; }
+.proof strong { font-size:8.5pt; }
+.proof small { font-size:7.5pt; }
+.proof.receipt { color:#693b0b; background:#f8e5bb; }
+.proof.work,.proof.relief { background:var(--suit); color:#fff8dc; height:11mm; width:21mm; }
+.proof.relief { background:#631e15; }
+.token-line p { margin-left:4mm; font-size:8pt; }
+.money { display:grid; grid-template-columns:repeat(12,22mm); width:264mm; margin:0 auto 3mm; }
+.cash { height:16mm; display:grid; grid-template-columns:10mm 9mm; align-content:center; justify-content:center;
+  place-items:center; outline:.6mm double #94631c; outline-offset:-1.1mm;
+  color:#6a3207; background:linear-gradient(120deg,#eac17a,#fff1b6 50%,#eac17a); }
+.cash strong { font-size:18pt; line-height:1; grid-row:span 2; }
+.cash small { font-size:7.5pt; }
+.cash [data-icon] { height:6mm; width:6mm; color:inherit; }
+.fame .cash { color:#ffedb6; background:linear-gradient(130deg,#123b35,#226055,#112e2b); outline-color:#d4b271; }
+.tabletop { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(2,85mm); gap:3mm; }
+.tabletop article { background:linear-gradient(120deg,#fcf8ec,#f5e8ca); padding:0 4mm 2mm; }
+.tabletop header { height:25mm; margin:0 -4mm 2mm; display:flex; align-items:center; gap:5mm; padding:0 5mm;
+  color:#ffe4ab; background:linear-gradient(100deg,#10373555,#103735 80%),url('/assets/sea-chart.webp') 58% 55% /cover; }
+.tabletop header img { width:32mm; height:23mm; object-fit:contain; filter:drop-shadow(0 1mm 1mm #04131199); }
+.tabletop header div { text-align:center; }
+.tabletop header small { font-size:8pt; letter-spacing:.15em; }
+.tabletop h3 { margin:.8mm 0 0; font-size:16pt; height:11mm; width:54mm; --face:var(--wood); }
+.tabletop strong { font-size:12pt; color:var(--red); }
+.tabletop p { margin-top:1mm; font-size:10pt; line-height:1.52; }
+.berth { color:#ffeabc; }
+.food { display:grid; grid-template-columns:repeat(20,13.5mm); justify-content:center; margin-top:4mm; }
+.ration,.cargo-token { background:#f8eccf; display:grid; place-items:center; align-content:center; }
+.ration { height:19mm; }
+.ration img { width:12mm; height:12mm; object-fit:contain; }
+.ration b,.cargo-token b { font-size:8pt; line-height:1.45; }
+.goods-row { justify-content:center; }
+.cargo-token { height:20mm; width:18mm; }
+.cargo-token:nth-child(3n) { background:#17433c; color:#fff4c2; }
+.cargo-token canvas { width:13mm; height:13mm; }
+
+/* Five 11 mm seal chits sit below the terms without covering the portrait. */
+.ruler .card-inner { grid-template-rows:34mm 1fr 12.5mm; }
+.ruler .medal .product-art { height:23mm; }
+.ruler h3 { top:28.9mm; }
+.ruler .card-text { padding-top:5.4mm; padding-bottom:.5mm; }
+.ruler .card-text p { line-height:1.35; margin:0; }
+.seal-docks { display:flex; justify-content:center; gap:.6mm; align-items:center; }
+.seal-docks span { display:grid; place-content:center; border:.27mm dashed var(--suit); color:var(--suit);
+  width:11mm; height:11mm; font:700 11pt var(--song); background:#fff6db; }
+.tabletop article { display:flex; flex-direction:column; }
+.tabletop footer { display:flex; align-items:center; justify-content:space-evenly; gap:1mm;
+  margin-top:auto; background:var(--ink); border:.6mm double #debb83; padding:1mm; color:#fff1c8; font-size:9pt; }
+.tabletop footer [data-icon] { color:#ebc583; height:5mm; width:5mm; }
+.tabletop footer b { color:#ffd184; }

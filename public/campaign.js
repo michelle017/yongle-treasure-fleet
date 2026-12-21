@@ -1,3 +1,4 @@
+export const fixedOrder = game => game?.version >= 6;
 export const campaign = game => game?.version >= 4;
 export const DEPARTURE_PORT = 'liujiagang';
 export const hasDeparture = game => game?.version >= 5;
@@ -47,7 +48,9 @@ export function relation(game, port) {
   const state = game.relations?.[port];
   return {
     allied: Boolean(state?.allied),
-    busy: state?.lastRound === game.round,
+    pending: Boolean(state && !state.allied),
+    busy: !fixedOrder(game) && state?.lastRound === game.round,
+    closing: fixedOrder(game) && state?.lastRound === game.round && game.invited.includes(port) && !game.claimedInvitations.includes(port),
     invited: Boolean(game.invited?.includes(port) && !game.claimedInvitations.includes(port))
   };
 }
