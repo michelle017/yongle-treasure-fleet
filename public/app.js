@@ -1,4 +1,5 @@
 import { bulletins, edictProgress, edictTask } from './bulletins.js';
+import { requestRoom as api } from './room-api.js';
 import { campaign, fixedOrder, INVITATION_REGIONS, INVITATION_ROUNDS, invitationValue, MISSIONS, missionDone, MISSION_POINTS, relation } from './campaign.js';
 import { EXCHANGE_REPLIES } from './exchange.js';
 import { LEADERS, ROLE_RULES, council, signed, allies, requirement, award, returnsGold } from './leaders.js';
@@ -1292,22 +1293,6 @@ function openModal(kind, tab = 'create', code = '') {
   if (miniature) closeMiniature = mountMiniature(miniature, Number(miniature.dataset.modelRole));
 }
 
-async function api(action, { code, credential, body } = {}) {
-  let response;
-  try {
-    response = await fetch('/api/' + action + (code ? '?code=' + encodeURIComponent(code) : ''), {
-      method: body ? 'POST' : 'GET',
-      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(credential ? { 'X-Player-Token': credential } : {}) },
-      body: body && JSON.stringify(body), signal: AbortSignal.timeout(6000)
-    });
-  } catch {
-    throw new Error('连接服务器失败，请稍后重试');
-  }
-  const data = await response.json();
-  if (!response.ok) throw Object.assign(new Error(data.error), { status: response.status });
-  return data;
-}
-
 function updateRoom(updated, force = false) {
   if (!force && room && updated.revision <= room.revision && network) return;
   const previous = room?.game;
@@ -1634,8 +1619,11 @@ modal.addEventListener('submit', async (event) => {
     return;
   }
   const button = form.querySelector('[type="submit"]');
+  if (button.disabled) return;
   const errorLine = form.querySelector('.form-error');
+  const label = button.textContent;
   button.disabled = true;
+  button.textContent = form.dataset.mode === 'join' ? '加入中…' : '创建中…';
   errorLine.textContent = '';
   try {
     const code = String(data.get('code') ?? '').trim().toUpperCase();
@@ -1656,6 +1644,7 @@ modal.addEventListener('submit', async (event) => {
     errorLine.textContent = error.message;
   } finally {
     button.disabled = false;
+    button.textContent = label;
   }
 });
 
