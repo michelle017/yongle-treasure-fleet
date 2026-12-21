@@ -1,4 +1,4 @@
-import { active, describe, neighbors, PORTS, returnPlan, DEPARTURE_PORT } from './game.js';
+import { active, cargoCount, describe, receiptGoal, neighbors, PORTS, returnPlan, DEPARTURE_PORT } from './game.js';
 import { EDICTS, TRIBUTES } from './court.js';
 import { MISSION_GUIDES, relation } from './campaign.js';
 import { allies, portGoal } from './leaders.js';
@@ -17,12 +17,45 @@ export function choices(game, id) {
   const p = active(game);
   if (p.id !== id) return [];
   const actions = p.missionChoices ? p.missionChoices.map(mission => ({type:'choose-mission',mission})) : [
+    ...(game.version >= 10 && p.role === 4 ? game.players.map(ship=>({type:'repair',to:ship.id})) : []),
     ...neighbors(p.port,game).map(port => ({type:'sail',port})),
     ...['build','explore','pact','diplomacy','buy','resupply','relief','end'].map(type => ({type})),
     ...Object.keys(p.cargo).map(good => ({type:'sell',good})),
     ...(EDICTS[game.court.current].goods ? TRIBUTES : [undefined]).map(good => ({type:'report',good}))
   ];
   return actions.map(action => ({action,...describe(game,action)})).filter(info => info.enabled);
+}
+
+// Suggestions use public stock, not another captain's letter or next event.
+export function tradeIdeas(game) {
+  const p = active(game);
+  if (!(game.version >= 10) || game.offerMade || game.offer || p.port === DEPARTURE_PORT ||
+      p.missionChoices || game.result) return [];
+  const ideas = [];
+  const plan = returnPlan(game,p);
+  const shortage = game.round >= 5 ? plan.supplies - p.supplies : 1 - p.supplies;
+  const market = PORTS[p.port];
+  const canSell = Object.keys(p.cargo).some(g=>g !== market.good && !describe(game,{type:'sell',good:g}).lastTribute);
+  const needSale = p.port !== 'melaka' && !p.markets.includes(p.port) && !canSell && plan.spare > 0;
+  for (const other of game.players) {
+    if (other.port !== p.port || other === p) continue;
+    const offer = (gold,take,reason) => {
+      if (p.gold >= gold) ideas.push({reason,action:{type:'offer',to:other.id,give:{gold},take}});
+    };
+    const reserve = game.round >= 5 ? returnPlan(game,other).supplies : 3;
+    const available = Math.min(2,other.supplies - Math.max(3,reserve),8-p.supplies);
+    if (shortage > 0 && available > 0) {
+      offer(1,{supplies:Math.min(available,shortage)},'补足航程');
+    }
+    if (cargoCount(p) >= 4 || plan.spare < 1) continue;
+    const goods = Object.keys(other.cargo).filter(id=>id!==market.good && !TRIBUTES.includes(id));
+    const good = goods.includes(market.gift) ? market.gift : goods[0];
+    if (!good || p.cargo[good]) continue;
+    if (needSale || (game.demand?.includes(p.port) && good===market.gift && !p.demandSales.includes(p.port))) {
+      offer(3,{good,amount:1},needSale ? '争取商票' : '响应求购');
+    }
+  }
+  return ideas;
 }
 
 function tradeReply(game) {
@@ -32,7 +65,11 @@ function tradeReply(game) {
     + side.amount * (TRIBUTES.includes(side.good) ? 4 : 3);
   const reserve = take.amount && TRIBUTES.includes(take.good) && !ship.reported &&
     !TRIBUTES.some(g => (ship.cargo[g] || 0) > (g === take.good ? take.amount : 0));
-  const safe = !reserve && !take.promise && (!take.supplies || ship.supplies - take.supplies + give.supplies >= 3);
+  const planned = game.version >= 10 && game.round >= 5 ? returnPlan(game,ship).supplies : 0;
+  const useful = game.version >= 10 && take.amount && !ship.markets.includes(ship.port) &&
+    (PORTS[ship.port].gift === take.good || Object.keys(ship.cargo).length === 1) &&
+    take.amount === ship.cargo[take.good];
+  const safe = !reserve && !useful && !take.promise && (!take.supplies || ship.supplies - take.supplies + give.supplies >= Math.max(3,planned));
   return {type:safe && value(give) >= value(take) ? 'accept-offer' : 'decline-offer'};
 }
 
@@ -90,6 +127,21 @@ export function computerAction(game) {
   // Use the alliances confirmed at round start for every seat.
   const signedPorts = allies(game);
 
+  if (game.version >= 10) {
+    const repairs = moves.filter(m=>m.action.type === 'repair');
+    const self = repairs.find(m=>m.action.to === p.id);
+    if (self && (p.supplies === 0 || (game.round >= 5 && plan.supplies > p.supplies))) return self.action;
+    const aid = repairs.find(m=>m.action.to !== p.id);
+    if (aid && (p.supplies >= 3 || p.supplies >= plan.supplies)) return aid.action;
+    const tickets = game.players.reduce((total,ship)=>total+ship.markets.length,0);
+    const tradeHere = at !== 'melaka' && !p.markets.includes(at) &&
+      (merchant || mission === 'straits' || mission === 'passage' || tickets < receiptGoal(game));
+    const demandHere = game.demand?.includes(at) && !p.demandSales.includes(at);
+    if (game.offerMade && spare > 0 && sell && (tradeHere || (demandHere && sell.good === PORTS[at].gift))) return sell;
+    const idea = tradeIdeas(game).find(({action:{take}})=>
+      take.supplies || (spare > 0 && (tradeHere || (demandHere && take.good === PORTS[at].gift))));
+    if (idea) return idea.action;
+  }
   if (game.round >= 5 && spare <= 0) return home();
   if (game.round >= 5 && needGift && TRIBUTES.includes(PORTS[at].good) && buy) return buy;
   if (game.round >= 6 && EDICTS[game.court.current].map &&

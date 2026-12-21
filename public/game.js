@@ -1,5 +1,5 @@
 import { campaign, fixedOrder, dealDemand, DEMAND_BONUS, DEPARTURE_PORT, hasDeparture, hasChampaRoute, hasReturned, homePort, INVITATION_ROUNDS, LETTER_EVENT, LETTER_REWARD, drawLetterPort, invitationValue, makeCampaign, MISSION_POINTS, missionDone, relation } from './campaign.js';
-import { EXCHANGE_REPLIES, propose, reply } from './exchange.js';
+import { EXCHANGE_REPLIES, exchangeCost, propose, reply } from './exchange.js';
 import { LEADERS, WEST, portGoal, allies, requirement, council, dealRoles, award, returnsGold, startingGold, startingSupplies, reportGoal } from './leaders.js';
 import { EDICTS, newCourt, reportReason, reviewCourt, sealCount, spendsLastTribute } from './court.js';
 
@@ -55,7 +55,7 @@ export function currentEvent(game) {
   } : event;
 }
 
-export const CURRENT_VERSION = 9;
+export const CURRENT_VERSION = 10;
 export const RECEIPT_GOALS = [2,3,5,6];
 export const receiptGoal = game => game.version >= 9 && game.mode === 'standard'
   ? RECEIPT_GOALS[game.players.length - 2] : 0;
@@ -269,6 +269,16 @@ export function describe(game, action) {
       return { price, bonus, demand, receipt, lastTribute: spendsLastTribute(game, player, action.good), ...allowed(`出售${GOODS[action.good]}`, `+${price} 金币${demand ? '（含求购奖）' : ''}${bonus ? '（含商路奖）' : ''}`,
         action.good === port.good ? '本地特产不可出售' : !held && '货舱无此商品') };
     }
+    case 'repair': {
+      const target = game.players.find(other => other.id === action.to);
+      const help = target && target !== player;
+      return allowed(help ? '援修' : '自修', '0 点 · 补给 +2' + (help ? ' · 本船声望 +1' : ''),
+        game.version < 10 || player.role !== 4 ? '仅新版船匠可修船' :
+        !player.builds ? '先在马六甲建厂' : player.repaired ? '本局已修船' :
+        player.port === 'melaka' ? '须在外港修船' :
+        !target || target.port !== player.port ? '请选择同港船队' :
+        target.supplies > 1 && '受修船补给须为 0 或 1');
+    }
     case 'resupply': {
       const harborBonus = (player.port === 'melaka' && factoryActive(game))
         || (campaign(game) && relation(game, player.port).allied);
@@ -408,7 +418,12 @@ export function applyAction(state, playerId, action) {
     const game = structuredClone(state);
     const trade = reply(game, playerId, action.type, cargoCount, adjustCargo);
     if (trade) {
-      spendActionPoint(game, '船队交换', trade.sender.name + '与' + trade.recipient.name + '达成交易。', 'crate');
+      const summary = side => [side.gold && side.gold+' 金', side.supplies && side.supplies+' 补给',
+        side.amount && GOODS[side.good]+' ×'+side.amount, side.promise && '承诺与'+PORTS[side.promise].name+'缔约']
+        .filter(Boolean).join('、') || '无';
+      const detail = `${trade.sender.name}给出${summary(trade.give)}，${trade.recipient.name}给出${summary(trade.take)}。`;
+      if (exchangeCost(game,trade)) spendActionPoint(game, '船队交换', detail, 'crate');
+      else appendLog(game, '船队交换', detail+'互换不耗行动点。', 'crate');
     } else {
       appendLog(game, '船队交换', action.type === 'cancel-offer' ? '提议已撤回。' : '提议被拒绝。', 'crate');
     }
@@ -492,6 +507,15 @@ export function applyAction(state, playerId, action) {
       player.fame += 2;
       detail = '为马六甲官厂贡献一次建设，获得 2 声望。';
       break;
+    case 'repair': {
+      const target = game.players.find(other => other.id === action.to);
+      target.supplies += 2;
+      player.repaired = true;
+      if (player !== target) player.fame++;
+      appendLog(game, player.name + ' · ' + info.label,
+        `${port.name} · ${target.name}补给 +2。${target !== player ? player.name+'声望 +1。' : ''}官厂仍计分，不耗行动点。`, 'hammer',{repairBy:player.id});
+      return game;
+    }
     case 'relief':
       player.relief = true;
       player.supplies += 3;

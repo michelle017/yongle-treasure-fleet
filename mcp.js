@@ -5,7 +5,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { active, chartRoutes, currentEvent, GOODS, objectives, PORTS, ROLES, returnPlan, score, wind } from './public/game.js';
 import { MISSIONS, MISSION_GUIDES, invitationPorts, relation } from './public/campaign.js';
 import { LEADERS, roleRules } from './public/leaders.js';
-import { choices, decisionSeat } from './public/opponent.js';
+import { exchangeCost } from './public/exchange.js';
+import { choices, decisionSeat, tradeIdeas } from './public/opponent.js';
 import { edictTask } from './public/bulletins.js';
 import { EDICTS, progress } from './public/court.js';
 
@@ -15,7 +16,7 @@ const bundle = z.object({
 }).strict();
 const action = z.object({
   type:z.enum(['choose-mission','sail','buy','sell','explore','build','resupply','diplomacy','pact',
-    'relief','report','end','offer','accept-offer','decline-offer','cancel-offer']),
+    'relief','repair','report','end','offer','accept-offer','decline-offer','cancel-offer']),
   port:z.string().optional(), good:z.string().optional(), mission:z.string().optional(),
   to:z.string().optional(), give:bundle.optional(), take:bundle.optional()
 }).strict();
@@ -33,6 +34,8 @@ function overview({game:g,viewerId,code,revision,members}) {
     wind:wind(g), event:currentEvent(g), goals:objectives(g),
     edict:{...EDICTS[g.court.current], task:edictTask(g), progress:progress(g)}, court:g.court,
     invitations:invitationPorts(g).filter(id => relation(g,id).invited), temporary:g.letterInvitation,
+    offerCost:g.offer ? exchangeCost(g,g.offer) : undefined,
+    suggestions:tradeWith.length ? tradeIdeas(g) : [],
     demand:g.demand, relations:g.relations, offer:g.offer, promises:g.promises, tradeWith,
     players:g.players.map(p => ({...p,roleName:ROLES[p.role].name,score:score(p)})),
     letters:letters.map(id => ({id,...MISSIONS[id],hint:MISSION_GUIDES[id][1]})),
@@ -65,6 +68,10 @@ export async function serveMcp(req,res,body,read,play) {
   tool('fleet_rules','查看航路、货物、首领、胜负与交易规则。',{},() => {
     const {game} = read();
     return {...rules, roles:roleRules(game),
+      ...((!game || game.version >= 10) && {
+        trade:'同一海外港每回合一次 offer，to 选 tradeWith 中的 ID，give 和 take 均填写，空侧用 {}。同类物资抵消后双方均给出物资免行动点，单向或纯承诺成交由发起人花 1 点。拒绝或撤回不扣点。新手不能用 promise。suggestions 中的 action 可修改。',
+        repair:'船匠建厂后每局可在外港免费 repair 一次。to 选同港补给 0 或 1 的船（含自己）加 2 补给。援修他船时船匠得 1 声望。'
+      }),
       ...(game?.version >= 9 && game.mode === 'standard' && {
         receipts:`全队合计至少 ${objectives(game).find(t=>t.key === 'receipts').goal} 张商票。每船每外港首次售货得 1 张，马六甲除外，不同船同港分别计。`
       })};

@@ -1,13 +1,13 @@
 // Reuse the original 800 deals. Rotate intact fleets, including both sealed
 // choices, while holding every public deck fixed. A tie divides one win.
 import {active, applyAction, createGame, CURRENT_VERSION, ROLES} from '../public/game.js';
-import {computerAction} from '../public/opponent.js';
+import {computerAction, decisionSeat} from '../public/opponent.js';
 
-// node scripts/review-seats.js [seed] [8|9] [--rotate-only] [--v8-policy]
+// node scripts/review-seats.js [seed] [8|9|10] [--rotate-only] [--v8-policy]
 // Control: keep V8 decisions and letter choices but settle under the requested rules.
 const oldPolicy = process.argv.includes('--v8-policy');
 const version = Number(process.argv[3] ?? CURRENT_VERSION);
-if (![8,9].includes(version)) throw new Error('请选择第八或第九版');
+if (![8,9,10].includes(version)) throw new Error('请选择第八至十版');
 const rotateOnly = process.argv.includes('--rotate-only');
 let seed = Number(process.argv[2] ?? 1);
 if (!Number.isSafeInteger(seed)) throw new Error('随机种子须为整数');
@@ -31,7 +31,7 @@ function play(initial, offset, fixed = {}) {
       action.port = fixed[p.id] ?? action.port;
       first[p.id] = action.port;
     }
-    g = applyAction(g,p.id,action);
+    g = applyAction(g,decisionSeat(g),action);
     g.log = [];
   }
   return {g,first};

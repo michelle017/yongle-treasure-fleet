@@ -2,6 +2,17 @@ import { campaign } from './campaign.js';
 
 export const EXCHANGE_REPLIES = ['accept-offer', 'decline-offer', 'cancel-offer'];
 
+// Only an actual two-way transfer earns the waiver. Subtract like resources
+// first so passing a coin back cannot turn a gift into a swap.
+export function exchangeCost(game, offer) {
+  if (game.version < 10) return 1;
+  const {give, take} = offer;
+  const net = [give.gold-take.gold, give.supplies-take.supplies];
+  if (give.good === take.good) net.push(give.amount-take.amount);
+  else net.push(give.amount,-take.amount);
+  return net.some(n=>n>0) && net.some(n=>n<0) ? 0 : 1;
+}
+
 function bundle(input, goods, ports) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('交易格式有误');
   const quantity = (key, max) => {

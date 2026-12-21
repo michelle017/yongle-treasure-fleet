@@ -1,8 +1,8 @@
-import { computerAction, decisionSeat } from './opponent.js';
+import { computerAction, decisionSeat, tradeIdeas } from './opponent.js';
 import { lesson, bulletins, edictProgress, edictTask } from './bulletins.js';
 import { requestRoom as api } from './room-api.js';
 import { campaign, fixedOrder, DEMAND_BONUS, hasChampaRoute, INVITATION_REGIONS, INVITATION_ROUNDS, invitationPorts, invitationValue, LETTER_REWARD, MISSIONS, MISSION_GUIDES, STAGES, stageOf, missionDone, MISSION_POINTS, relation } from './campaign.js';
-import { EXCHANGE_REPLIES } from './exchange.js';
+import { EXCHANGE_REPLIES, exchangeCost } from './exchange.js';
 import { LEADERS, roleRules, roleTip, council, signed, allies, requirement, award, returnsGold } from './leaders.js';
 import {
   GOODS, PORTS, DEPARTURE_PORT, hasDeparture, hasReturned, homePort, ROLES, currentEvent, active, applyAction, cargoCount, createGame, CURRENT_VERSION, receiptGoal,
@@ -305,7 +305,8 @@ function actingDock(game) {
     </button>
     <div class="dock-controls">
       <button class="hud-button dock-port" type="button" ${departing && !portOpen ? "hidden" : ""} data-port-toggle aria-expanded="${portOpen}" aria-controls="port-sheet">${icon('anchor')}${portOpen ? '收起港口' : '港口行动'}</button>
-      ${bot ? `<button type="button" class="utility primary end-turn" data-fast>快进至我的回合</button>` :
+      ${game.offer && (view === 'local' || myShip(game).id === game.offer.to) ? `<button type="button" class="utility primary end-turn" data-modal="trade">答复报价</button>` :
+        bot ? `<button type="button" class="utility primary end-turn" data-fast>快进至我的回合</button>` :
         choosing ? `<button class="utility primary end-turn" type="button" data-modal="mission">${icon('letter')}选密函</button>` :
         departing ? `<button class="utility primary end-turn" type="button" data-depart="${chooseRoute ? '' : 'melaka'}"${interactive ? '' : ' disabled'}>${icon('sail')}<span>${chooseRoute ? '选择首航 <small>占城 / 马六甲</small>' : `<span class="origin-name">从刘家港</span>启航<small>1 点 · ${describe(game,{type:'sail',port:'melaka'}).route.cost} 补给</small>`}</span></button>` : `
       <button class="utility primary end-turn" type="button"${game.result ? ' data-modal="result"' : ' data-action="end"'}${game.result || interactive ? '' : ' disabled'}>
@@ -497,9 +498,9 @@ function tradePanel(game) {
   const board = body => `<div class="trade-board">${heading}<div class="port-paper">${body}${ledger}</div></div>`;
   const error = '<p class="form-error" role="alert"></p>';
   if (offer) {
-    const mayAnswer = view === 'local' || (network && ship.id === offer.to);
-    const mayCancel = view === 'local' || (network && ship.id === offer.from);
-    return board(`<p>由${escape(member(offer.to).name)}决定是否同意，成交后发起方花 1 行动点。</p>
+    const mayAnswer = view === 'local' || ((view === 'solo' || network) && ship.id === offer.to);
+    const mayCancel = view === 'local' || ((view === 'solo' || network) && ship.id === offer.from);
+    return board(`<p>由${escape(member(offer.to).name)}决定是否同意。${exchangeCost(game,offer) ? '成交后发起方花 1 点。' : '双方互换，不耗行动点。'}</p>
       <div class="trade-sides">${tradeSide(member(offer.from),'give',offer.give)}${tradeSide(member(offer.to),'take',offer.take)}</div>
       ${error}<div class="modal-buttons">${mayAnswer ? '<button class="utility primary" data-action="accept-offer">同意交换</button><button class="utility" data-action="decline-offer">拒绝</button>' : ''}
       ${mayCancel ? '<button class="utility" data-action="cancel-offer">撤回</button>' : ''}</div>`);
@@ -509,12 +510,16 @@ function tradePanel(game) {
       ship.port === DEPARTURE_PORT ? '请先从刘家港启航，再与同港船队交换。' : '轮到你且与其他船队同港时，可以提议交换。';
     return board(`<div class="trade-idle">${renderAsset('junk-'+ship.role)}<p>${message}</p></div>`);
   }
+  const ideas = tradeIdeas(game);
   return board(`<form id="trade-form">
+    ${ideas.length ? `<div class="trade-ideas"><b>点选填入，可再议价</b>${ideas.slice(0,3).map(({action,reason},i)=>
+      `<button type="button" data-idea="${i}"><strong>${reason}</strong> · 给${escape(member(action.to).name)} ${action.give.gold} 金，换${action.take.supplies ? action.take.supplies+' 补给' : GOODS[action.take.good]+' ×1'}</button>`
+    ).join('')}</div>` : ''}
     <label class="trade-target">${icon('exchange')}交换对象<select name="to">
       ${others.map(p=>`<option value="${escape(p.id)}">${escape(p.name)}</option>`).join('')}</select>
     </label>
     <div class="trade-sides">${tradeSide(ship,'give')}${tradeSide(others[0],'take')}</div>
-    <p>成交后发起方花 1 行动点。${game.mode === 'beginner' ? '' : '外交承诺公开记录，由船长自行履行。'}</p>
+    <p><b data-trade-price>${game.version >= 10 ? '互换物资 0 点，单向赠送或仅承诺 1 点。' : '成交后发起方花 1 行动点。'}</b>${game.mode === 'beginner' ? '' : '外交承诺公开记录，由船长自行履行。'}</p>
     ${error}<button type="submit" class="utility primary">发出提议</button>
   </form>`);
 }
@@ -689,7 +694,7 @@ function marketBoard(game, interactive) {
     <ul class="cargo-slots sale-slots" aria-label="选择出售商品">${cargoSlots(player, true)}</ul>
     ${selectedSale ? `<div class="buyer-list">${piece(selectedSale)}<strong>${GOODS[selectedSale]} · ${buyers.length ? '收购基价' : '无优先港，异地基价 3 金'}</strong>${prices}</div>` : ''}
     ${portAction(game, 'sell', interactive)}
-    ${exchange ? `<button type="button" class="utility open-exchange" data-modal="trade">${icon('exchange')}与同港船队交换</button>` : ''}`;
+    ${exchange ? `<button type="button" class="utility open-exchange" data-modal="trade">${icon('exchange')}${game.version >= 10 && tradeIdeas(game).length ? '查看同港换货建议' : '与同港船队交换'}</button>` : ''}`;
 }
 
 function shipyard(game, interactive) {
@@ -699,7 +704,13 @@ function shipyard(game, interactive) {
   let status = fixedOrder(game) ? '累计建设 2 次，下轮马六甲补给 +1' : '累计建设 2 次，马六甲补给 +1';
   if (factoryActive(game)) status = '官厂已启用，补给加成与友港取其一';
   else if (built >= 2) status = game.round < 8 ? '下轮启用，补给加成与友港取其一' : '建设计入终局';
-  return `<h3>${icon('supply')}船队补给<span>${player.supplies} / 8</span></h3>
+  const repair = game.version >= 10 && player.role === 4;
+  const targets = repair ? game.players.filter(p=>describe(game,{type:'repair',to:p.id}).enabled) : [];
+  return `${repair ? `<h3>${icon('hammer')}船匠修船<span>${player.repaired ? '本局已用' : '每局一次 · 0 点'}</span></h3>
+    ${player.repaired ? '<p>官厂仍计入建设与得分。</p>' : `<p class="repair-guide">${!player.builds ? '先在马六甲建厂，再到外港修船。' : player.port === 'melaka' ? '官厂已就绪，到外港可自修或援修。' : targets.length ? '选一艘船补给 +2，援修他船另得 1 声望。' : '同港暂无可修船只。补给降至 0 或 1 即可修船。'}</p>
+    ${targets.map(p=>`<button type="button" class="action-card" data-action="repair" data-to="${escape(p.id)}" ${interactive ? '' : 'disabled'}>
+      ${renderAsset('junk-'+p.role)}<span><strong>${p===player?'自修':'援修 · '+escape(p.name)}</strong><small>补给 ${p.supplies} → ${p.supplies+2}${p===player?'':' · 你得 1 声望'}</small></span>
+      <span class="action-cost">0 点</span></button>`).join('')}`}` : ''}<h3>${icon('supply')}船队补给<span>${player.supplies} / 8</span></h3>
     <div class="ration-track" aria-hidden="true">${Array.from({length:8}, (_,i) =>
       `<span class="${i<player.supplies ? 'stocked' : ''}">${icon('supply')}</span>`).join('')}</div>
     ${portAction(game, 'resupply', interactive)}
@@ -726,8 +737,10 @@ function portBusiness(game, interactive) {
   }
   const report = game.court && selected === homePort(game) && game.round >= 6 &&
     !(council(game) ? player.reported : game.court.report) && !game.result;
+  const canRepair = interactive && game.version >= 10 && player.role === 4 &&
+    game.players.some(p=>describe(game,{type:'repair',to:p.id}).enabled);
   return `<div class="port-tabs" aria-label="港口行动分类">${portTabs.map(({key,label,symbol}) =>
-    `<button type="button" data-port-tab="${key}" aria-pressed="${portTab === key}">${icon(symbol)}${label}</button>`).join('')}</div>
+    `<button type="button" data-port-tab="${key}" aria-pressed="${portTab === key}">${icon(symbol)}${key === 'supplies' && canRepair ? '可修船' : label}</button>`).join('')}</div>
     <section class="port-work" aria-label="${tab.label}">${content}</section>
     ${report ? '<button class="utility primary relief" data-modal="court">向永乐帝复命</button>' : ''}
     <div class="route-shortcuts" aria-label="相邻港口">${icon('compass')}${neighbors(player.port, game).map(id =>
@@ -929,6 +942,7 @@ function ruleBook(game) {
   const expanded = !game || game.version >= 8;
   const beginner = game?.mode === 'beginner';
   const tradeGoal = !game || receiptGoal(game);
+  const workshop = !game || game.version >= 10;
   const home = departure ? '刘家港' : '马六甲';
   const court = !game || game.court;
   const guide = (model, title, text, ship = '') => `<div class="rule-line">
@@ -955,7 +969,8 @@ function ruleBook(game) {
       ${guide('diplomacy','出使 · 一港各一次',`每船在每港可外交一次、探索一次。外交${v3 ? '可献礼或免礼缔约' : '需交指定礼品'}，得 1 枚印章和声望。探索得 1 条线索和声望。`)}
       ${guide('resupply','补给 · 上限 8 份',`支付 1 金币获得 3 补给，丰收之年再加 1。马六甲累计建设 2 次后，${fixed ? '从下轮起' : ''}当地补给加 1。${newer ? '友港补给也加 1，与官厂加成不叠加。' : ''}`)}
       ${guide('build','建设 · 仅限马六甲',`通常支付 2 金币，获得 2 声望和 1 次建设贡献。每船最多建设 ${v3 ? 2 : 3} 次。`)}
-      ${newer ? guide('buy','同港交换',beginner ? '在海外同港，每回合可提议交换一次金币、补给和货物。成交仅发起方花 1 点。' : '每回合可向同港船队提议一次，交换商品、补给、金币或外交承诺。对方同意后，发起方花 1 行动点。承诺公开记录，由船长自行履行。') : ''}`],
+      ${workshop ? guide('build','船匠 · 外港修船','建过官厂后，每局一次，在自己的回合打开「船务」。同港补给仅 0 或 1 的船可获 2 补给。若援修他船，船匠另得 1 声望。修船不花行动点，官厂照常计分。') : ''}
+      ${newer ? guide('buy','同港交换',workshop ? '海外同港，每回合可提议一次。双方实际互换物资免费，单向赠送或只谈承诺成交花 1 点。金币、补给和货物按净转移计算。拒绝或撤回不耗点，不能再报。' + (beginner ? '' : '标准局可附外交承诺，公开记录，自行履行。') : beginner ? '在海外同港，每回合可提议交换一次金币、补给和货物。成交仅发起方花 1 点。' : '每回合可向同港船队提议一次，交换商品、补给、金币或外交承诺。对方同意后，发起方花 1 行动点。承诺公开记录，由船长自行履行。') : ''}`],
     ...(v3 ? [['port',newer ? '出使与邀约' : '列国通使',`
       ${guide('leader-melaka','献礼或免礼缔约','在「出使」中交一件礼品，或满足首领条件免礼。两种方式都花 1 点，得同一枚印章。免礼少得 1 声望。亚丁、忽鲁谟斯另赠 1 金币。')}
       ${guide('calicut','哪些港口计入使命','外港指马六甲以外的七个海外港口。「全队」条件可借用队友成果，「本船」条件须亲自完成。每港可接待多支船队，共同目标只计一次。古里、忽鲁谟斯、亚丁、木骨都束中至少缔约一港。')}
@@ -1347,7 +1362,10 @@ function showActionCost(previous, game) {
   const added = game.log.length - previous.log.length;
   if (added <= 0) return;
   const entry = game.log.slice(0, added).find(record => record.actionCost);
-  if (!entry) return;
+  if (!entry) {
+    clearActionNotice();
+    return;
+  }
   const cost = entry.actionCost;
   const player = game.players.find(p => p.id === cost.playerId);
   clearActionNotice();
@@ -1612,7 +1630,7 @@ async function selectMission(mission) {
   render();
 }
 
-async function perform(type) {
+async function perform(type, to) {
   const game = gameNow();
   if (!game || mutation) return;
   const isReply = EXCHANGE_REPLIES.includes(type);
@@ -1620,6 +1638,7 @@ async function perform(type) {
   if (isReply && view === 'online' && !network) return;
   if (isReply && view === 'solo' && (type === 'cancel-offer' ? game.offer?.from : game.offer?.to) !== '0') return;
   const action = { type, ...(type === 'sail' ? { port: selected } : type === 'sell' ? { good: selectedSale } : {}) };
+  if (type === 'repair') action.to = to;
   if (type === 'report') action.good = modal.querySelector('[name=tribute]:checked')?.value;
   if (type === 'report' || type === 'relief') modal.close();
   return act(action);
@@ -1660,6 +1679,7 @@ function fastForward() {
   clearActionNotice();
   collectNews(before,local,'0');
   render();
+  if (local.offer?.to === '0' && !modal.open) openModal('trade');
   announceTurn(before,local);
 }
 
@@ -1681,6 +1701,7 @@ async function act(action) {
       portTab = 'market';
     }
     render();
+    if (view === 'solo' && local.offer?.to === '0' && !modal.open) openModal('trade');
     showActionCost(game, local);
     announceTurn(game, local);
     showPreview();
@@ -1716,7 +1737,21 @@ function clicks(event) {
   const button = event.target.closest('button');
   if (!button || button.disabled) return;
   const { port, action, modal: kind, tab, roomCommand: command } = button.dataset;
-  if (button.hasAttribute('data-fast')) {
+  if (button.dataset.idea !== undefined) {
+    const form = button.form;
+    const idea = tradeIdeas(gameNow())[Number(button.dataset.idea)];
+    if (!idea || !ourTurn(gameNow())) return;
+    const {to,give,take} = idea.action;
+    form.reset();
+    form.elements.to.value = to;
+    form.elements.to.dispatchEvent(new Event('change',{bubbles:true}));
+    form.elements['give-gold'].value = give.gold;
+    form.elements['take-supplies'].value = take.supplies || 0;
+    form.elements['take-good'].value = take.good || '';
+    form.elements['take-good'].dispatchEvent(new Event('change',{bubbles:true}));
+    updateTradePrice(form);
+    form.querySelector('[type=submit]').focus();
+  } else if (button.hasAttribute('data-fast')) {
     fastForward();
   } else if (button.hasAttribute('data-teaching')) {
     teaching = !teaching;
@@ -1792,7 +1827,7 @@ function clicks(event) {
     modal.close();
     render();
   } else if (action) {
-    void perform(action);
+    void perform(action, button.dataset.to);
   } else if (kind) {
     if (kind === 'lobby') {
       const previousCode = view === 'home' ? routeCode : '';
@@ -1858,6 +1893,19 @@ modal.addEventListener('close', () => {
   revealTurn();
   showPreview();
 });
+function tradeBundle(data,key) {
+  return {
+    gold: Number(data.get(key + '-gold')), supplies: Number(data.get(key + '-supplies')),
+    good: data.get(key + '-good'), amount: Number(data.get(key + '-amount')), promise: data.get(key + '-promise')
+  };
+}
+function updateTradePrice(form) {
+  if (!form || form.id !== 'trade-form' || gameNow().version < 10) return;
+  const data = new FormData(form);
+  const cost = exchangeCost(gameNow(),{give:tradeBundle(data,'give'),take:tradeBundle(data,'take')});
+  form.querySelector('[data-trade-price]').textContent = cost ? '单向赠送或仅承诺，成交花 1 点。' : '双方互换，成交不耗行动点。';
+}
+modal.addEventListener('input',event=>updateTradePrice(event.target.form));
 modal.addEventListener('change', event => {
   if (event.target.matches('#trade-form [name="to"]')) {
     const target = gameNow().players.find(p => p.id === event.target.value);
@@ -1873,6 +1921,7 @@ modal.addEventListener('change', event => {
     amount.max = ship.cargo[event.target.value] ?? 0;
     amount.value = event.target.value ? 1 : 0;
   }
+  updateTradePrice(event.target.form);
 });
 modal.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -1886,13 +1935,9 @@ modal.addEventListener('submit', async (event) => {
         return;
       }
     }
-    const side = key => ({
-      gold: Number(data.get(key + '-gold')), supplies: Number(data.get(key + '-supplies')),
-      good: data.get(key + '-good'), amount: Number(data.get(key + '-amount')), promise: data.get(key + '-promise')
-    });
     if (mutation || !ourTurn(gameNow())) return;
     form.querySelector('.form-error').textContent = '';
-    await act({ type: 'offer', to: data.get('to'), give: side('give'), take: side('take') });
+    await act({ type: 'offer', to: data.get('to'), give: tradeBundle(data,'give'), take: tradeBundle(data,'take') });
     if (gameNow().offer && modal.open) openModal('trade');
     return;
   }

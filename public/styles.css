@@ -886,6 +886,11 @@ dialog:has(.trade-board,.envoy-directory,.dispatch) .modal-close { z-index:3; to
 .exchange-party li :is(canvas,img) { height:38px; width:38px; }
 .trade-board .form-error { color:#982514; font-weight:600; margin:0; }
 .trade-board form p { margin:3px 0; }
+.trade-ideas { display:flex; gap:5px; flex-wrap:wrap; align-items:center; padding:6px 0; font-size:13px; color:#724018; }
+.trade-ideas button { background:#ffefd0; color:#473117; border:1px solid #ab874f; border-radius:5px; padding:7px; text-align:left; }
+.trade-ideas button:hover,.trade-ideas button:focus-visible { background:#fff9ec; outline:2px solid #995021; }
+.trade-ideas strong,[data-trade-price] { color:#165144; }
+.repair-guide { margin:5px 0 9px; font-size:14px; line-height:1.5; color:#67401b; }
 .trade-board button[type=submit] { justify-self:center; min-width:200px; }
 .trade-board .modal-buttons { justify-content:center; flex-wrap:wrap; margin-bottom:0; }
 .trade-idle { justify-content:center; }

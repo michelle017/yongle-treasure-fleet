@@ -25,10 +25,12 @@ export const ROLE_RULES = [
   '开局多 1 金币。每次出售多得 1 金币',
   '首次缔约额外获得 2 金币',
   '首次探索额外获得 1 声望',
-  '建设只花 1 金币'
+  '建厂 1 金。每局可横置一枚官厂，在外港免费修船一次'
 ];
-const earlierRoles = ROLE_RULES.with(2, '首次缔约额外获得 1 声望');
-export const roleRules = game => game && game.version < 9 ? earlierRoles : ROLE_RULES;
+const ninthRoles = ROLE_RULES.with(4, '建设只花 1 金币');
+const earlierRoles = ninthRoles.with(2, '首次缔约额外获得 1 声望');
+export const roleRules = game => game && game.version < 9 ? earlierRoles :
+  game?.version === 9 ? ninthRoles : ROLE_RULES;
 
 // Optional advice for the rulebook and print sheet, indexed like ROLE_RULES.
 export const ROLE_TIPS = [
@@ -57,17 +59,24 @@ export const ROLE_TIPS = [
     watch: '马六甲线索计分，但不算外港。第 4 条仍算 4 分。若返航时间够，再拿第 5 条，线索分就升到 7 分。'
   },
   {
+    title: '把修船机会留给谁？',
+    missions: ['provision'],
+    play: '先在马六甲建厂。外港同港船只剩 0 或 1 补给时，可横置一枚官厂，免费给它 2 补给。修自己省行动，修别人你得 1 声望。',
+    watch: '每局只能修一次，横置仍计建设。若回程补给够，可先谈好换货再援修。补给紧就留给自己，避免请粮扣分。'
+  }
+];
+const earlierBuilder = {
     title: '先建厂，再免礼',
     missions: ['provision'],
     play: '若队友能与马六甲缔约，首轮直航后连建两次。花 2 金币，得 4 声望和 2 分建厂奖。若没人签，先建一次，再用免礼缔约。',
     watch: '第 2 轮末前核对全队建厂数。个人最多建两次。要完成督造粮台，可在苏门答腊卖丝绸，买香料去锡兰卖。'
-  }
-];
+};
 const earlierInterpreter = {
   ...ROLE_TIPS[2],
   play: '首轮占城有常规邀约时，航行、探索、免礼缔约正好花 3 点。通事首约共得 7 声望。'
 };
-export const roleTip = (game, role) => game && game.version < 9 && role === 2 ? earlierInterpreter : ROLE_TIPS[role];
+export const roleTip = (game, role) => game && game.version < 9 && role === 2 ? earlierInterpreter :
+  game && game.version < 10 && role === 4 ? earlierBuilder : ROLE_TIPS[role];
 export function dealRoles(random) {
   const roles = [0,1,2,3,4];
   for (let i = 0; i < roles.length - 1; i++) {

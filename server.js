@@ -20,7 +20,7 @@ const CHART_FILES = new Set(['sea-chart.webp', 'command-plaques.webp',
   ...Object.keys(PORTS).flatMap(port => [port + '.glb', port + '.webp'])]);
 const STUDIO_PRODUCTS = /^(?:junk-[0-4]|leader-(?:melaka|champa|sumatra|ceylon|calicut|hormuz|adan|mogadishu)|emperor|role-[0-4]|treasure-ship|malacca|east-port|west-port|buy|sell|resupply|diplomacy|explore|build|treaty|stamp|mallet|timber|workshop)\.(?:webp|glb)$/;
 const ROOM_CODE = /^[A-HJ-NP-Z2-9]{6}$/;
-const ACTIONS = new Set(['choose-mission', 'sail', 'buy', 'sell', 'resupply', 'diplomacy', 'explore', 'build', 'end', 'report', 'relief', 'pact', 'offer', 'accept-offer', 'decline-offer', 'cancel-offer']);
+const ACTIONS = new Set(['choose-mission', 'sail', 'buy', 'sell', 'resupply', 'diplomacy', 'explore', 'build', 'end', 'report', 'relief', 'repair', 'pact', 'offer', 'accept-offer', 'decline-offer', 'cancel-offer']);
 
 class HttpError extends Error {
   constructor(status, message) {

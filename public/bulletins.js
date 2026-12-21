@@ -185,6 +185,10 @@ export function bulletins(before, game, viewerId = null) {
     else if (!council(game) && court?.report && !before.court.report) add('court','emperor','永乐帝已收奏报','呈交者声望 +3。',60);
     for (const [i,p] of game.players.entries()) {
       const old = before.players[i];
+      if (p.repaired && !old.repaired) {
+        const repair = game.log.slice(0,game.log.length-before.log.length).find(e=>e.repairBy === p.id);
+        if (repair) add('fleet-list','build',repair.title,repair.detail,55);
+      }
       if (p.relief && !old.relief) add('court','resupply','官粮已拨付',p.name + '补给 +3，不耗行动点，总分 −2。',65);
       if (p.discoveries.length > old.discoveries.length) add('fleet-list','explore','解锁永乐纪事',p.name + '探索了' + names(p.discoveries.slice(old.discoveries.length)) + '。',20);
       if (p.markets?.length >= 3 && old.markets.length < 3) add('fleet-list','sell','三港商路已开通',p.name + '在三个外港售货，额外获得 1 金币。',35);
