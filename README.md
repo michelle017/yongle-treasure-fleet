@@ -12,13 +12,9 @@
 
 ## 发布到 Coolify
 
-推送到 `master` 后，由 Coolify 按仓库中的 `Dockerfile` 构建并发布。首次需在 Coolify 中设置：
+Coolify 应用跟踪 GitHub 仓库的 `master` 分支，使用 Nixpacks 构建，以 `npm ci` 安装、`node server.js` 启动，端口为 `3000`。联机房间保存在挂载于 `/var/lib/yongle/rooms` 的持久卷，由环境变量 `DATA_DIR` 指定，重新发布不会清空。
 
-1. 新建 Application，关联代码仓库，分支填 `master`，Build Pack 选 `Dockerfile`，端口填 `3000`，并绑定域名。
-2. 在 Persistent Storage 添加 Volume，挂载到 `/data`。不挂载的话，每次发布都会清空联机房间。
-3. 启用 Auto Deploy。通过 GitHub App 关联的仓库会自动接收推送通知；其他方式须把 Coolify 的 Webhook 地址和密钥填到代码仓库的 Webhook 设置中。
-
-只运行一个实例。健康检查未通过时，新版本不会替换旧版本。
+推送后自动发布需同时满足两点：Coolify 应用已开启 Auto Deploy，GitHub 仓库的 Webhook 已指向 Coolify 并使用应用中的 GitHub 密钥。只运行一个实例。
 
 ## 首次游玩
 
