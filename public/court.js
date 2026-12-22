@@ -1,10 +1,10 @@
 import { council, reportGoal } from './leaders.js';
-import { hasDeparture, hasReturned } from './campaign.js';
+import { hasDeparture, hasReturned, isTutorial, reportFrom } from './campaign.js';
 // The court is a deterministic non-player role, shared by the server and the tabletop rules.
 export const HISTORY = '永乐三年（1405），明成祖朱棣命郑和等出使西洋。满剌加（今马六甲）是船队储货、补给和候风的据点。';
 export const SCENARIO = '本局把永乐年间多次远航合为八轮，从满剌加集结开始。诏令、对白与赏赐均为游戏创作。';
 export const TRIBUTES = ['spice', 'gem', 'porcelain', 'pearl', 'frankincense'];
-const distant = ['ceylon', 'calicut', 'hormuz', 'adan', 'mogadishu'];
+export const distant = ['ceylon', 'calicut', 'hormuz', 'adan', 'mogadishu'];
 const chart = '探索过至少两个外港';
 const gift = '交出一件香料、宝石、瓷器、珍珠或乳香';
 export const EDICTS = Object.freeze({
@@ -52,7 +52,22 @@ export function foreignCharts(player) {
   return player.discoveries.filter(id => id !== 'melaka').length;
 }
 
+// The learner's own cargo and stamps count. The escort cannot finish the lesson for them.
+export function tutorialGoals(game, player = game.players[0]) {
+  const task = (key, label, port, done) => ({key, label, port, count:Number(!!done), goal:1});
+  return [
+    task('builds', '在马六甲建厂', 'melaka', player.builds),
+    task('melaka', '与马六甲缔约', 'melaka', player.diplomacy.includes('melaka')),
+    task('sale', '在苏门答腊卖丝绸', 'sumatra', player.lesson.soldSilk),
+    task('spice', '备好一件香料', 'sumatra', player.cargo.spice || player.reported),
+    task('sumatra', '与苏门答腊缔约', 'sumatra', player.diplomacy.includes('sumatra')),
+    task('returned', '回到刘家港', 'liujiagang', hasReturned(game,player)),
+    task('reports', '交香料复命', 'liujiagang', player.reported)
+  ];
+}
+
 export function progress(game) {
+  if (isTutorial(game)) return tutorialGoals(game);
   const { players, court } = game;
   const entry = (label, count, goal = 1) => ({ label, count, goal });
   switch (court.current) {
@@ -72,10 +87,11 @@ export function progress(game) {
 }
 
 export function reportReason(game, player, good) {
-  if (!game.court || game.round < 6) return '第六轮起可复命';
+  if (!game.court || game.round < reportFrom(game)) return isTutorial(game) ? '第 4 轮可复命' : '第六轮起可复命';
   if (council(game) ? player.reported : game.court.report) return '已复命';
   const edict = EDICTS[game.court.current];
   if (!hasReturned(game, player)) return hasDeparture(game) ? '请返回刘家港' : '请返回马六甲';
+  if (isTutorial(game) && good !== 'spice') return '教学局需要一件香料';
   if (edict.map && foreignCharts(player) < 2) return '需亲自探索两个外港';
   if (edict.goods && (!TRIBUTES.includes(good) || !player.cargo[good])) return '缺少诏令要求的方物';
   return '';
@@ -90,6 +106,7 @@ export function spendsLastTribute(game, player, good) {
 
 // Check at the end of the last seat's turn, before changing rounds or scoring.
 export function reviewCourt(game) {
+  if (isTutorial(game)) return;
   const court = game.court;
   if (!court) return; // Pre-expansion rooms keep their original victory conditions.
   const id = court.current;

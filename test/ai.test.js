@@ -91,7 +91,9 @@ test('Streamable HTTP 客户端与真人同局，隔离密函、座次、版本�
   };
   const play = (revision,action,bad) => call('play_action',{revision,action},bad);
   const human = (revision,action) => post('action',{revision,action});
-  assert.equal((await call('fleet_state')).status,'waiting_for_host');
+  const waiting = await call('fleet_state');
+  assert.equal(waiting.status,'waiting_for_host');
+  assert.deepEqual(waiting.recommendations,[]);
   assert.ok((await call('fleet_rules')).ports.liujiagang);
   const start = await post('start',{mode:'standard'});
   assert.ok(!JSON.stringify(start).includes(ai.bearer.split('.')[1]));
@@ -114,6 +116,7 @@ test('Streamable HTTP 客户端与真人同局，隔离密函、座次、版本�
   assert.ok(!state.players[0].missionChoices);
   assert.equal(state.letters.length,2);
   assert.equal(state.legal.length,0);
+  assert.deepEqual(state.recommendations,[]);
   await play(start.revision,{type:'sail',port:'melaka'},true);
   await post('assist-ai',{revision:start.revision},409);
   const wait = call('wait_turn',{seconds:5});
@@ -126,6 +129,10 @@ test('Streamable HTTP 客户端与真人同局，隔离密函、座次、版本�
   assert.ok(!turn.players[0].mission);
   await play(turn.revision-1,turn.legal[0].action,true);
   turn = await play(turn.revision,turn.legal[0].action);
+  const {recommendations,legal} = await call('fleet_state');
+  assert.deepEqual(recommendations[0].action,{type:'sail',port:'melaka'});
+  assert.match(recommendations[0].reason,/马六甲/);
+  assert.ok(legal.some(m => m.action.port === recommendations[0].action.port));
   turn = await play(turn.revision,{type:'sail',port:'melaka'});
   assert.equal(turn.ap,2);
   turn = await play(turn.revision,{type:'offer',to:host.viewerId,give:{gold:1},take:{}});
@@ -158,6 +165,7 @@ test('Streamable HTTP 客户端与真人同局，隔离密函、座次、版本�
   }
   assert.equal(turn.status,'finished');
   assert.equal(turn.legal.length,0);
+  assert.deepEqual(turn.recommendations,[]);
   assert.equal(turn.result.ranking.length,2);
   assert.ok(turn.players.every(p => p.mission));
   const lobby = await post('rematch',{});

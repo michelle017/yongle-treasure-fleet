@@ -1,8 +1,8 @@
 import { currentDispatch, dealDispatches, dispatchPrize } from './dispatches.js';
-import { campaign, fixedOrder, dealDemand, DEMAND_BONUS, DEPARTURE_PORT, hasDeparture, hasChampaRoute, hasReturned, homePort, INVITATION_ROUNDS, LETTER_EVENT, LETTER_REWARD, drawLetterPort, invitationValue, makeCampaign, MISSION_POINTS, missionDone, relation } from './campaign.js';
+import { campaign, isTutorial, lastRound, fixedOrder, dealDemand, DEMAND_BONUS, DEPARTURE_PORT, hasDeparture, hasChampaRoute, hasReturned, homePort, INVITATION_ROUNDS, LETTER_EVENT, LETTER_REWARD, drawLetterPort, invitationValue, makeCampaign, MISSION_POINTS, missionDone, relation } from './campaign.js';
 import { EXCHANGE_REPLIES, exchangeCost, propose, reply } from './exchange.js';
 import { LEADERS, WEST, portGoal, allies, requirement, council, dealRoles, award, returnsGold, startingGold, startingSupplies, reportGoal } from './leaders.js';
-import { EDICTS, newCourt, reportReason, reviewCourt, sealCount, spendsLastTribute } from './court.js';
+import { EDICTS, newCourt, reportReason, reviewCourt, sealCount, spendsLastTribute, tutorialGoals } from './court.js';
 
 export const GOODS = Object.freeze({
   silk: '丝绸', tin: '锡', agar: '沉香', spice: '香料', gem: '宝石',
@@ -81,35 +81,38 @@ export const receiptGoal = game => game.version >= 9 && game.mode === 'standard'
   ? RECEIPT_GOALS[game.players.length - 2] : 0;
 
 export function createGame(members, random = Math.random, version = CURRENT_VERSION, mode = 'standard') {
+  const tutorial = mode === 'tutorial';
+  if (tutorial && (version !== CURRENT_VERSION || members.length !== 2)) throw new Error('教学局需要当前规则和两艘船');
   const beginner = version >= 8 && mode === 'beginner';
-  const roles = version >= 3 ? dealRoles(random) : [0,1,2,3,4];
-  const events = Array.from({ length: 7 }, () => Math.floor(random() * EVENTS.length));
-  const expansion = version >= 4 ? makeCampaign(random, version, beginner) : null;
+  const roles = tutorial ? [1,2] : version >= 3 ? dealRoles(random) : [0,1,2,3,4];
+  const events = tutorial ? [0,0,0] : Array.from({ length: 7 }, () => Math.floor(random() * EVENTS.length));
+  const expansion = version >= 4 && !tutorial ? makeCampaign(random, version, beginner) : null;
   const game = {
+    ...(tutorial && {relations:{}, invited:[], claimedInvitations:[]}),
     ...(expansion && {
       relations: {}, invitationSchedule: expansion.schedule, invited: expansion.schedule[0],
       claimedInvitations: [], offer: null, offerMade: false, promises: []
     }),
     ...(version >= 6 && { factoryReady: false }),
-    ...(version >= 7 && { pendingLetterPort: beginner ? null : drawLetterPort(events, expansion.schedule, random), letterInvitation: null }),
-    ...(version >= 8 && { mode, ...(!beginner && dealDemand(random)) }),
+    ...(version >= 7 && !tutorial && { pendingLetterPort: beginner ? null : drawLetterPort(events, expansion.schedule, random), letterInvitation: null }),
+    ...(version >= 8 && { mode, ...(!tutorial && !beginner && dealDemand(random)) }),
     version,
     court: newCourt(), round: 1, turn: 0, ap: 3, event: 0, market: {}, sailed: false, motionSequence: 0,
     events,
     players: members.map(({ id, name }, seat) => ({
       ...(expansion && (version < 8 || beginner) && { mission: expansion.missions[seat] }),
-      ...(version >= 8 && { demandSales: [] }),
-      ...(version >= 8 && !beginner && { missionChoices: expansion.missions.slice(seat * 2, seat * 2 + 2) }),
+      ...(tutorial ? {lesson:{soldSilk:false}} : version >= 8 && { demandSales: [] }),
+      ...(expansion && version >= 8 && !beginner && { missionChoices: expansion.missions.slice(seat * 2, seat * 2 + 2) }),
       ...(version >= 3 && { markets: [] }),
       ...(version >= 5 && { returned: false }),
       id, name, role: roles[seat], port: version >= 5 ? DEPARTURE_PORT : 'melaka', gold: version >= 3 ? startingGold(roles[seat]) : 8,
       supplies: version >= 3 ? startingSupplies(roles[seat]) : 5, fame: 0, cargo: { silk: 2 },
       diplomacy: [], discoveries: [], builds: 0
     })),
-    log: [{ title: '大明永乐 · 郑和使团集结', detail: beginner ? `每船已领一封基础密函。第 2 轮末前，全队在马六甲缔约并建厂 ${members.length} 次。` : version >= 8 ? '在刘家港私选密函，首航去占城或马六甲。第二轮末批复建厂诏令。' : version >= 5 ? '使团在中国太仓刘家港整备。奉诏启航，前往马六甲建设官厂。' : '永乐帝颁诏「立厂满剌加」' + EDICTS.base.task, round: 1, kind: 'sail' }],
+    log: [{ title: '大明永乐 · 郑和使团集结', detail: tutorial ? '四轮教学航程。先到马六甲建厂，再到苏门答腊贸易，带香料返回刘家港复命。' : beginner ? `每船已领一封基础密函。第 2 轮末前，全队在马六甲缔约并建厂 ${members.length} 次。` : version >= 8 ? '在刘家港私选密函，首航去占城或马六甲。第二轮末批复建厂诏令。' : version >= 5 ? '使团在中国太仓刘家港整备。奉诏启航，前往马六甲建设官厂。' : '永乐帝颁诏「立厂满剌加」' + EDICTS.base.task, round: 1, kind: 'sail' }],
     result: null
   };
-  if (version >= 12 && !beginner) {
+  if (version >= 12 && !beginner && !tutorial) {
     Object.assign(game,dealDispatches(expansion.schedule,random));
     announceDispatch(game);
   }
@@ -124,13 +127,14 @@ function announceDispatch(game) {
 
 export const active = (game) => game.players[game.turn];
 export const cargoCount = (player) => Object.values(player.cargo).reduce((sum, amount) => sum + amount, 0);
-export const wind = (game) => game.round <= 4 ? '向西' : '向东';
+export const wind = (game) => game.round <= lastRound(game) / 2 ? '向西' : '向东';
 
 export function buildCount(game) {
   return game.players.reduce((sum, p) => sum + p.builds, 0);
 }
 
 export function objectives(game) {
+  if (isTutorial(game)) return tutorialGoals(game);
   const { players } = game;
   const ports = players.flatMap((player) => player.diplomacy);
   const receipts = receiptGoal(game);
@@ -149,7 +153,7 @@ export function objectives(game) {
 
 export function scoreParts(player) {
   const expanded = Boolean(player.demandSales);
-  const charts = player.discoveries.length;
+  const charts = player.lesson ? 0 : player.discoveries.length;
   return {
     fame: player.fame,
     gold: Math.min(expanded ? 8 : 6, Math.floor(player.gold / 3)),
@@ -179,11 +183,11 @@ export function settlement(game) {
     const missionBonus = returned && missionDone(player) ? MISSION_POINTS : 0;
     return {
       id: player.id, name: player.name, score: score(player) + missionBonus,
-      ...(fixedOrder(game) && { charts: player.discoveries.length, gold: player.gold }),
+      ...(fixedOrder(game) && { charts: isTutorial(game) ? 0 : player.discoveries.length, gold: player.gold }),
       missionBonus, sole: council(game) ? soleTreaties(game, player) : 0, order, returned
     };
   }).sort((a, b) => compare(a, b) || a.order - b.order);
-  const eligible = success ? ranking.filter(p => p.returned) : [];
+  const eligible = success ? ranking.filter(p => p.returned && (!isTutorial(game) || p.order === 0)) : [];
   const winners = eligible.filter((p,i) => i === 0 || (council(game) && compare(p, eligible[0]) === 0)).map(p => p.id);
   const winner = fixedOrder(game) && winners.length > 1 ? null : winners[0] ?? null;
   return { success, ranking, winner, winners, tasks };
@@ -202,19 +206,19 @@ export function travel(game, player, destination) {
   const route = chartRoutes(game).find(([east, west]) =>
     (east === player.port && west === destination) || (west === player.port && east === destination));
   if (!route) return null;
-  const favorable = (route[0] === player.port) === (game.round <= 4);
+  const favorable = (route[0] === player.port) === (wind(game) === '向西');
   const firstVoyage = player.role === 0 && !game.sailed && (!council(game) || game.round <= 4);
   const cost = (favorable ? 1 : 2) + (game.event === 2 ? 1 : 0)
     - (game.event === 1 && favorable ? 1 : 0) - (firstVoyage ? 1 : 0);
   return { favorable, cost: Math.max(route[0] === DEPARTURE_PORT ? 1 : 0, cost) + Number(squall(game)) };
 }
 
-export function homewardRoute(game, origin) {
+export function homewardRoute(game, origin, destination = homePort(game)) {
   const paths = [[origin]];
   const seen = new Set([origin]);
   for (const path of paths) {
     const port = path.at(-1);
-    if (port === homePort(game)) return path;
+    if (port === destination) return path;
     for (const next of neighbors(port, game)) {
       if (seen.has(next)) continue;
       seen.add(next);
@@ -230,7 +234,7 @@ export function returnPlan(game, player) {
   const seat = game.players.findIndex(p => p.id === player.id);
   let round = game.round + Number(seat < game.turn);
   let ap = seat === game.turn ? game.ap : 3;
-  const available = game.result ? 0 : Math.max(0, ap + (8 - round) * 3);
+  const available = game.result ? 0 : Math.max(0, ap + (lastRound(game) - round) * 3);
   const legs = route.length - 1;
   const report = Number(!player.reported);
   let supplies = 0;
@@ -267,9 +271,15 @@ function allowed(label, detail, reason) {
 
 export const factoryActive = game => fixedOrder(game) ? game.factoryReady : buildCount(game) >= 2;
 
+const tutorialActions = new Set(['sail','build','sell','buy','diplomacy','pact','resupply','report','end']);
+
 export function describe(game, action) {
   const player = active(game);
   const port = PORTS[player.port];
+  if (isTutorial(game) && (!tutorialActions.has(action.type) || action.variant !== undefined ||
+      (action.type === 'buy' && player.port !== 'sumatra'))) {
+    return allowed('教学局', '', '教学局不开放此行动');
+  }
   const held = player.cargo[action.good] ?? 0;
   if (action.type === 'choose-mission') {
     return allowed('选定密函', '不耗行动点', !player.missionChoices?.includes(action.mission) && '请从本船待选的两封密函中选择');
@@ -305,7 +315,7 @@ export function describe(game, action) {
       if (!Object.hasOwn(GOODS, action.good ?? '')) return allowed('出售', '', '请选择商品');
       const price = sellPrice(game,player,action.good) + Number(bonus);
       const demand = demandBonus(game, player, action.good);
-      const receipt = game.version >= 9 && player.port !== 'melaka' && !player.markets.includes(player.port);
+      const receipt = !isTutorial(game) && game.version >= 9 && player.port !== 'melaka' && !player.markets.includes(player.port);
       const fame = demand && player.port === farOrder(game) ? 2 : 0;
       return { price, bonus, demand, fame, receipt, lastTribute: spendsLastTribute(game, player, action.good), ...allowed(`出售${GOODS[action.good]}`, `+${price} 金币${fame ? ' · +2 声望' : demand ? '（含求购奖）' : ''}${bonus ? '（含商路奖）' : ''}`,
         action.good === port.good ? '本地特产不可出售' : !held && '货舱无此商品') };
@@ -416,7 +426,7 @@ function confirmRound(game) {
 }
 
 function nextTurn(game) {
-  if (campaign(game)) game.offerMade = false;
+  if (campaign(game) && !isTutorial(game)) game.offerMade = false;
   // In fixed order each ship has exactly one turn per round, so sales expire here.
   if (fixedOrder(game)) game.market = {};
   const first = firstSeat(game);
@@ -427,16 +437,17 @@ function nextTurn(game) {
     if (fixedOrder(game)) confirmRound(game);
     const review = reviewCourt(game);
     if (review) appendLog(game, review.title, review.detail, 'seal');
-    if (game.round === 8) {
+    if (game.round === lastRound(game)) {
       game.ap = 0;
       game.result = settlement(game);
-      appendLog(game, game.result.success ? '使团使命完成' : '使团使命未完成', '第八轮结束，航程结算。', 'seal');
+      appendLog(game, game.result.success ? '使团使命完成' : '使团使命未完成',
+        isTutorial(game) ? '第四轮结束，教学局结算。' : '第八轮结束，航程结算。', 'seal');
       return;
     }
     game.round++;
     game.turn = firstSeat(game);
     game.event = game.events[game.round - 2];
-    if (hasChampaRoute(game)) {
+    if (hasChampaRoute(game) && !isTutorial(game)) {
       game.letterInvitation = game.event === LETTER_EVENT ? game.pendingLetterPort : null;
       if (game.letterInvitation) game.pendingLetterPort = null;
     }
@@ -447,7 +458,8 @@ function nextTurn(game) {
     }
     if (!fixedOrder(game)) game.market = {};
     const phase = INVITATION_ROUNDS.indexOf(game.round);
-    if (campaign(game) && phase > 0) {
+    if (isTutorial(game) && game.round === 3) game.court.current = 'tribute';
+    if (!isTutorial(game) && campaign(game) && phase > 0) {
       game.invited = game.invitationSchedule[phase];
       game.claimedInvitations = [];
       appendLog(game, '列国发出新邀约', game.invited.map(id => PORTS[id].name).join('、'), 'seal');
@@ -467,6 +479,9 @@ function nextTurn(game) {
 
 export function applyAction(state, playerId, action) {
   if (state.result) throw new Error('本局已经结束');
+  if (isTutorial(state) && (action.type === 'offer' || EXCHANGE_REPLIES.includes(action.type))) {
+    throw new Error('教学局不开放交易报价');
+  }
   if (campaign(state) && EXCHANGE_REPLIES.includes(action.type)) {
     const game = structuredClone(state);
     const trade = reply(game, playerId, action.type, cargoCount, adjustCargo);
@@ -521,7 +536,9 @@ export function applyAction(state, playerId, action) {
       player.gold += price;
       player.fame += info.fame;
       if (info.demand) player.demandSales.push(player.port);
-      if (council(game) && player.port !== 'melaka' && !player.markets.includes(player.port)) {
+      if (isTutorial(game)) {
+        if (player.port === 'sumatra' && action.good === 'silk') player.lesson.soldSilk = true;
+      } else if (council(game) && player.port !== 'melaka' && !player.markets.includes(player.port)) {
         player.markets.push(player.port);
       }
       adjustCargo(player, action.good, -1);

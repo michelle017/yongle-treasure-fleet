@@ -1,8 +1,8 @@
 import { currentDispatch, hasDispatches } from './dispatches.js';
-import { CHAMPA_HINT, computerAction, decisionSeat, shouldCoverChampa, tradeIdeas } from './opponent.js';
+import { CHAMPA_HINT, choices, recommend, computerAction, decisionSeat, shouldCoverChampa, tradeIdeas } from './opponent.js';
 import { lesson, bulletins, edictProgress, edictTask } from './bulletins.js';
 import { requestRoom as api } from './room-api.js';
-import { campaign, fixedOrder, DEMAND_BONUS, hasChampaRoute, INVITATION_REGIONS, INVITATION_ROUNDS, invitationPorts, invitationValue, LETTER_REWARD, MISSIONS, MISSION_GUIDES, STAGES, stageOf, missionDone, MISSION_POINTS, relation } from './campaign.js';
+import { isTutorial, lastRound, campaign, fixedOrder, DEMAND_BONUS, hasChampaRoute, INVITATION_REGIONS, INVITATION_ROUNDS, invitationPorts, invitationValue, LETTER_REWARD, MISSIONS, MISSION_GUIDES, STAGES, stageOf, missionDone, MISSION_POINTS, relation } from './campaign.js';
 import { EXCHANGE_REPLIES, exchangeCost } from './exchange.js';
 import { LEADERS, roleRules, roleTip, council, signed, allies, requirement, award, giftBonus, returnsGold } from './leaders.js';
 import {
@@ -31,8 +31,13 @@ const field = (name, text, extra = '') => `<label>${text}<input name="${name}" $
 const localNames = ['一号船队', '二号船队', '三号船队', '四号船队', '五号船队'];
 let preferredMode = 'beginner';
 let teaching = true;
+const hints = {beginner:true, standard:false};
 try {
   if (localStorage.getItem('yongle:mode') === 'standard') preferredMode = 'standard';
+  for (const mode of Object.keys(hints)) {
+    const saved = localStorage.getItem('yongle:hints:' + mode);
+    if (saved !== null) hints[mode] = saved === 'on';
+  }
   teaching = localStorage.getItem('yongle:teaching') !== 'off';
 } catch {}
 function rememberMode(mode) {
@@ -45,9 +50,9 @@ function modePicker(mode = preferredMode) {
       `<label><input type="radio" name="mode" value="${value}" ${value === mode ? 'checked' : ''}><strong>${title}</strong><small>${detail}</small></label>`).join('')}
   </fieldset>`;
 }
-function makeLocal(size, solo) {
+function makeLocal(size, solo, mode) {
   const names = solo ? ['我的船队','青岚号','云帆号','逐浪号','望海号'] : localNames;
-  return createGame(names.slice(0,size).map((name,index) => ({id:String(index),name})), Math.random, CURRENT_VERSION, preferredMode);
+  return createGame(names.slice(0,size).map((name,index) => ({id:String(index),name})), Math.random, CURRENT_VERSION, mode);
 }
 
 let local = null;
@@ -100,7 +105,7 @@ let newsTimer;
 // Keep acknowledgements per captain, apart from the shared news list.
 const openedLetters = new Set();
 function letterPending(game) {
-  return campaign(game) && !game.result && Boolean(myShip(game).missionChoices || !openedLetters.has(myShip(game).id));
+  return !isTutorial(game) && campaign(game) && !game.result && Boolean(myShip(game).missionChoices || !openedLetters.has(myShip(game).id));
 }
 
 function updateLetterBadge() {
@@ -125,7 +130,7 @@ function collectNews(before, game, viewer = null) {
     ? preview.filter(item => item.decree && !item.read && item.round===game?.round) : [];
   clearPreview();
   if (!before || !game) news = [];
-  if (!game) return;
+  if (!game || isTutorial(game)) return;
   if (!before) seenLessons.clear();
   const changes = bulletins(before,game,viewer);
   const tip = teaching && lesson(before, game, viewer, seenLessons);
@@ -222,9 +227,10 @@ function setUrl(code) {
 }
 
 function statusPanel(game) {
-  return `<button class="voyage-status hud-button" type="button" data-modal="voyage" aria-label="第 ${game.round} 轮，${STAGES[stageOf(game.round)].name}，查看航程">
-    <strong class="phase-name stage-${stageOf(game.round)}">${STAGES[stageOf(game.round)].name}</strong>
-    <span>第 <b>${game.round}</b><small> / 8 轮</small></span><i></i>
+  const phase = isTutorial(game) ? '教学局' : STAGES[stageOf(game.round)].name;
+  return `<button class="voyage-status hud-button" type="button" data-modal="voyage" aria-label="第 ${game.round} 轮，${phase}，查看航程">
+    <strong class="phase-name stage-${stageOf(game.round)}">${phase}</strong>
+    <span>第 <b>${game.round}</b><small> / ${lastRound(game)} 轮</small></span><i></i>
     <span class="wind-status">${icon('wind')}${wind(game)}顺风</span>
   </button>`;
 }
@@ -1087,7 +1093,96 @@ function fleetDock(game) {
   </div>`;
 }
 
+function recommendationsOn(game) {
+  if (isTutorial(game)) return true;
+  if (!(game?.version >= 8)) return false;
+  return hints[game.mode];
+}
+
+// Mark the action and the controls leading to it, including closed port tabs.
+function highlight(root, picks) {
+  if (!picks.length) return;
+  const mark = (selector, reason) => {
+    for (const button of root.querySelectorAll(selector)) {
+      if (button.disabled) continue;
+      button.classList.add('recommended');
+      button.setAttribute('aria-description', reason);
+      button.title = reason;
+    }
+  };
+  for (const {action,reason} of picks) {
+    const {type,port,good,variant,to,mission} = action;
+    if (type === 'choose-mission') {
+      mark(`[data-modal="mission"], [data-choose="${mission}"]`,reason);
+      continue;
+    }
+    if (type === 'sail') {
+      mark(`[data-port="${port}"], [data-depart="${port}"]`,reason);
+      if (selected !== port) continue;
+    } else if (type === 'report' || type === 'relief') {
+      mark('[data-modal="court"]',reason);
+    } else if (type !== 'end') {
+      const tab = ['buy','sell'].includes(type) ? 'market' :
+        ['pact','diplomacy','explore'].includes(type) ? 'envoy' : 'supplies';
+      mark(`[data-port-toggle][aria-expanded="false"], [data-port-tab="${tab}"]`,reason);
+      if (type === 'sell' && selectedSale !== good) {
+        mark(`[data-sale][data-item="${good}"]`,reason);
+        continue;
+      }
+    }
+    let selector = `[data-action="${type}"]`;
+    selector += variant ? `[data-variant="${variant}"]` : ':not([data-variant])';
+    if (variant === 'lighten') selector += `[data-good="${good}"]`;
+    if (to) selector += `[data-to="${CSS.escape(to)}"]`;
+    mark(selector,reason);
+  }
+}
+
+function suggestions(game, moves) {
+  if (!recommendationsOn(game) || mutation || !ourTurn(game)) return [];
+  return recommend(game,moves ?? choices(game,active(game).id));
+}
+
+function tutorialDock(game) {
+  const ship = active(game);
+  const moves = ourTurn(game) ? choices(game,ship.id) : [];
+  const [pick] = suggestions(game,moves);
+  const cargo = Object.entries(ship.cargo).map(([good,n]) => GOODS[good]+' × '+n).join('、');
+  const buttons = moves.map(({action,label,detail,lastTribute}) => {
+    const {type,port,good} = action;
+    const name = type === 'sail' ? (port === DEPARTURE_PORT ? '返航' : '驶向') + PORTS[port].name :
+      ({pact:'免礼缔约',diplomacy:'献礼缔约',report:'交香料复命'})[type] || label;
+    const best = action === pick?.action;
+    return `<button type="button" class="hud-button${best ? ' recommended' : ''}" data-action="${type}"
+      ${port ? `data-destination="${port}"` : ''} ${good ? `data-good="${good}"` : ''}>
+      ${name}<small>${lastTribute ? '危险 · 最后一件方物' : escape(detail)}</small></button>`;
+  }).join('');
+  return `${statusPanel(game)}<section class="tutorial-dock" aria-label="教学局行动">
+    ${game.result ? '<button class="utility primary" data-modal="result">查看教学结算</button>' : `
+    <div class="tutorial-stock"><b>${escape(ship.name)} · ${PORTS[ship.port].name}</b>
+      <span>行动 ${game.ap}/3</span><span>${ship.gold} 金币</span><span>补给 ${ship.supplies}/8</span><span>${cargo || '空舱'}</span></div>
+    ${pick ? `<p role="status">${escape(pick.reason)}</p><div class="tutorial-actions">${buttons}</div>` :
+      '<button class="utility" data-fast>电脑行动中 · 快进至我的回合</button>'}`}
+  </section>`;
+}
+
+function tutorialPanel(game, kind) {
+  const done = game.result;
+  const tasks = objectives(game);
+  const title = done ? (done.success ? '教学完成 · 已复命' : '教学结束 · 还有任务未完成') : '教学局 · 四轮航程';
+  return `<h2 id="modal-title">${title}</h2>
+    <p>${done ? '第 4 轮结束，你完成了 ' + tasks.filter(t => t.count).length + ' / ' + tasks.length + ' 项。' :
+      '每轮有 3 点行动。跟随金框建议，或自由选择其他行动。返航时记得经过马六甲。'}</p>
+    <ul class="result-tasks">${tasks.map(t => `<li>${t.label}<b>${t.count ? '已完成' : '未完成'}</b></li>`).join('')}</ul>
+    ${done ? '<p>正式局共 8 轮。新手模式加入诏令与御印、邀约、密函、随机事件、探索与线索计分、商票和交易报价。标准模式还加入分支诏令、全队商票目标、求购、国书和纪事变体。</p>' : ''}
+    <div class="modal-buttons">${done ? '<button class="utility primary" data-modal="solo">正式人机对战</button>' :
+      '<button class="utility primary" data-close>继续航程</button>'}
+      ${done || kind === 'menu' ? '<button class="utility" data-tutorial>重玩教学局</button>' : ''}
+      <a class="utility" href="/">首页</a></div>`;
+}
+
 function boardOverlay(game) {
+  if (isTutorial(game)) return tutorialDock(game);
   const player = active(game);
   const opening = game.round === 1 && player.port === DEPARTURE_PORT && !player.returned;
   return `${statusPanel(game)}${edictButton(game)}
@@ -1274,6 +1369,7 @@ function render() {
       chart.append(...shell.content.querySelectorAll('[data-port], [data-vessel]'));
     }
     screen.querySelector('#board-overlay').innerHTML = boardOverlay(game);
+    if (!isTutorial(game)) highlight(screen,suggestions(game));
     paintBoard(game);
     if (portOpen) {
       const marker = screen.querySelector('#chart .port-marker.selected');
@@ -1328,12 +1424,33 @@ function landing() {
       <h1>永乐宝船</h1>
       <div class="english">THE YONGLE TREASURE FLEET</div>
       <nav aria-label="开始航程">
+        <button type="button" class="utility" data-tutorial>${icon('book')}教学局 · 4 轮</button>
         <button type="button" class="utility primary" data-modal="solo">${icon('compass')}人机对战</button>
         <button type="button" class="utility" data-modal="shared">${icon('players')}同屏对局</button>
         <button type="button" class="utility" data-modal="lobby">${icon('sail')}多人联机</button>
       </nav>
     </div>
   </section>`;
+}
+
+function startLocal(count, solo, mode) {
+  clearTurnNotice();
+  clearActionNotice();
+  openedLetters.clear();
+  view = solo ? 'solo' : 'local';
+  local = makeLocal(count, solo, mode);
+  collectNews(null,local,solo ? '0' : null);
+  setUrl('');
+  selectedSale = '';
+  selected = active(local).port;
+  portOpen = false;
+  portTab = 'market';
+  fullChart = false;
+  renderLocations = {};
+  table?.reset();
+  shownResult = null;
+  modal.close();
+  render();
 }
 
 function setupPanel(solo) {
@@ -1496,6 +1613,7 @@ function tieExplanation(game) {
 }
 
 function modalHTML(kind, tab, code) {
+  if (isTutorial(gameNow()) && kind !== 'solo') return tutorialPanel(gameNow(),kind);
   if (kind === 'ai') return `<h2 id="modal-title">连接 AI 船长</h2>
     <p>在支持 Streamable HTTP 的 MCP 客户端里添加此服务。每个 AI 单独使用一个席位。</p>
     <label>服务地址<input readonly value="${escape(location.origin)}/mcp"></label>
@@ -1518,6 +1636,7 @@ function modalHTML(kind, tab, code) {
   if (kind === 'menu') {
     return `<h2 id="modal-title">游戏菜单${gameNow()?.version >= 8 ? (gameNow().mode === 'beginner' ? ' · 新手' : ' · 标准') : ''}</h2><ul class="game-menu">
       ${gameNow() ? `<li><button class="utility" data-modal="intro">${icon('compass')}新手指南</button></li>
+        ${gameNow().version >= 8 ? `<li><button type="button" class="utility" data-hints aria-pressed="${recommendationsOn(gameNow())}">${icon('compass')}行动推荐 · ${recommendationsOn(gameNow()) ? '开' : '关'}</button></li>` : ''}
         <li><button type="button" class="utility" data-teaching aria-pressed="${teaching}">${icon('book')}教学提示 · ${teaching ? '开' : '关'}</button></li>
         <li><button class="utility" data-modal="voyage">${icon('sail')}航程与使命</button></li>` : ''}
       ${view === 'online' && room.hostId === room.viewerId && room.members.some(m => m.ai && m.id === decisionSeat(room.game)) ?
@@ -1591,10 +1710,11 @@ function openModal(kind, tab = 'create', code = '') {
   }
   if (kind !== 'mission' || tab === 'open') readNews(kind);
   paintIcons(modal);
+  if (kind === 'court' || kind === 'mission') highlight(modal,suggestions(gameNow()));
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
   if (kind === 'help') {
-    modal.querySelector('[data-chapter]').focus({ preventScroll: true });
+    modal.querySelector('[data-chapter]')?.focus({ preventScroll: true });
   }
   const miniature = modal.querySelector('[data-model-role]');
   if (miniature) loadTable().then(({mountMiniature}) => {
@@ -1701,18 +1821,18 @@ async function selectMission(mission) {
   render();
 }
 
-async function perform(type, to, variant, good) {
+async function perform(type, to, variant, good, destination) {
   const game = gameNow();
   if (!game || mutation) return;
   const isReply = EXCHANGE_REPLIES.includes(type);
   if (!isReply && !ourTurn(game)) return;
   if (isReply && view === 'online' && !network) return;
   if (isReply && view === 'solo' && (type === 'cancel-offer' ? game.offer?.from : game.offer?.to) !== '0') return;
-  const action = { type, ...(type === 'sail' ? { port: selected } : type === 'sell' ? { good: selectedSale } : {}) };
+  const action = { type, ...(type === 'sail' ? { port: destination || selected } : type === 'sell' ? { good: good || selectedSale } : {}) };
   if (variant) action.variant = variant;
   if (variant === 'lighten') action.good = good;
   if (type === 'repair') action.to = to;
-  if (type === 'report') action.good = modal.querySelector('[name=tribute]:checked')?.value;
+  if (type === 'report') action.good = good || modal.querySelector('[name=tribute]:checked')?.value;
   if (type === 'report' || type === 'relief') modal.close();
   return act(action);
 }
@@ -1775,7 +1895,7 @@ async function act(action) {
     }
     render();
     if (view === 'solo' && local.offer?.to === '0' && !modal.open) openModal('trade');
-    showActionCost(game, local);
+    if (!isTutorial(local)) showActionCost(game, local);
     announceTurn(game, local);
     showPreview();
   } catch (error) {
@@ -1826,6 +1946,14 @@ function clicks(event) {
     form.querySelector('[type=submit]').focus();
   } else if (button.hasAttribute('data-fast')) {
     fastForward();
+  } else if (button.hasAttribute('data-tutorial')) {
+    startLocal(2,true,'tutorial');
+  } else if (button.hasAttribute('data-hints')) {
+    const {mode} = gameNow();
+    hints[mode] = !hints[mode];
+    try { localStorage.setItem('yongle:hints:' + mode, hints[mode] ? 'on' : 'off'); } catch {}
+    render();
+    openModal('menu');
   } else if (button.hasAttribute('data-teaching')) {
     teaching = !teaching;
     try { localStorage.setItem('yongle:teaching', teaching ? 'on' : 'off'); } catch {}
@@ -1855,6 +1983,11 @@ function clicks(event) {
     saleSlot = Number(button.dataset.sale);
     render();
   } else if (port) {
+    if (isTutorial(gameNow())) {
+      const route = describe(gameNow(),{type:'sail',port});
+      notice(PORTS[port].name + ' · ' + (port === active(gameNow()).port ? '当前所在港口' : route.reason || route.detail));
+      return;
+    }
     if (port !== selected) portTab = 'market';
     selected = port;
     portOpen = true;
@@ -1900,7 +2033,7 @@ function clicks(event) {
     modal.close();
     render();
   } else if (action) {
-    void perform(action, button.dataset.to, button.dataset.variant, button.dataset.good);
+    void perform(action, button.dataset.to, button.dataset.variant, button.dataset.good, button.dataset.destination);
   } else if (kind) {
     if (kind === 'lobby') {
       const previousCode = view === 'home' ? routeCode : '';
@@ -2015,25 +2148,8 @@ modal.addEventListener('submit', async (event) => {
     return;
   }
   if (form.id === 'setup-form') {
-    clearTurnNotice();
-    clearActionNotice();
-    openedLetters.clear();
     rememberMode(data.get('mode'));
-    const solo = form.dataset.solo === 'true';
-    view = solo ? 'solo' : 'local';
-    local = makeLocal(Number(data.get('count')), solo);
-    collectNews(null,local,solo ? '0' : null);
-    setUrl('');
-    selectedSale = '';
-    selected = active(local).port;
-    portOpen = false;
-    portTab = 'market';
-    fullChart = false;
-    renderLocations = {};
-    table?.reset();
-    shownResult = null;
-    modal.close();
-    render();
+    startLocal(Number(data.get('count')),form.dataset.solo === 'true',preferredMode);
     return;
   }
   const button = form.querySelector('[type="submit"]');

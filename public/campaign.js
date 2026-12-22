@@ -1,4 +1,7 @@
 export const fixedOrder = game => game?.version >= 6;
+export const isTutorial = game => game?.mode === 'tutorial';
+export const lastRound = game => isTutorial(game) ? 4 : 8;
+export const reportFrom = game => isTutorial(game) ? 4 : 6;
 export const campaign = game => game?.version >= 4;
 export const DEPARTURE_PORT = 'liujiagang';
 export const hasDeparture = game => game?.version >= 5;

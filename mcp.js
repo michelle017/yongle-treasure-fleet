@@ -7,7 +7,7 @@ import { chapter, chronicles, envoyPort, farOrder, active, chartRoutes, currentE
 import { MISSIONS, MISSION_GUIDES, invitationPorts, relation } from './public/campaign.js';
 import { LEADERS, giftBonus, roleRules } from './public/leaders.js';
 import { exchangeCost } from './public/exchange.js';
-import { CHAMPA_HINT, choices, decisionSeat, shouldCoverChampa, tradeIdeas } from './public/opponent.js';
+import { CHAMPA_HINT, choices, decisionSeat, recommend, shouldCoverChampa, tradeIdeas } from './public/opponent.js';
 import { edictTask } from './public/bulletins.js';
 import { EDICTS, progress } from './public/court.js';
 
@@ -24,7 +24,8 @@ const action = z.object({
 
 function overview({game:g,viewerId,code,revision,members}) {
   const room = {code, revision, viewerId};
-  if (!g) return {...room, status:'waiting_for_host',members};
+  if (!g) return {...room, status:'waiting_for_host',members,recommendations:[]};
+  const legal = choices(g,viewerId);
   const me = g.players.find(p => p.id === viewerId);
   const letters = me.missionChoices ?? [me.mission];
   const tradeWith = !g.result && !g.offer && !g.offerMade && me === active(g) && !me.missionChoices && me.port !== 'liujiagang'
@@ -41,7 +42,9 @@ function overview({game:g,viewerId,code,revision,members}) {
     demand:g.demand, relations:g.relations, offer:g.offer, promises:g.promises, tradeWith,
     players:g.players.map(p => ({...p,roleName:ROLES[p.role].name,score:score(p)})),
     letters:letters.map(id => ({id,...MISSIONS[id],hint:MISSION_GUIDES[id][1]})),
-    home:returnPlan(g,me), legal:choices(g,viewerId), recent:g.log.slice(0,5), result:g.result
+    home:returnPlan(g,me), legal,
+    recommendations:decisionSeat(g) === viewerId ? recommend(g,legal) : [],
+    recent:g.log.slice(0,5), result:g.result
   };
 }
 
@@ -81,7 +84,7 @@ export async function serveMcp(req,res,body,read,play) {
         receipts:`全队合计至少 ${objectives(game).find(t=>t.key === 'receipts').goal} 张商票。每船每外港首次售货得 1 张，马六甲除外，不同船同港分别计。`
       })};
   });
-  tool('fleet_state','读取本船密函、全队进度和合法行动 legal。',{},() => overview(read()));
+  tool('fleet_state','读取本船密函、全队进度、合法行动 legal 和建议 recommendations。',{},() => overview(read()));
   tool('wait_turn','等到轮到本船、收到报价、终局或超时。',{seconds:z.number().int().min(1).max(25).default(15)},async ({seconds}) => {
     const deadline = Date.now()+seconds*1000;
     let state = read();

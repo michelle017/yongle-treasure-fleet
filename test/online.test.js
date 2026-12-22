@@ -49,6 +49,7 @@ test('联机身份、版本冲突、房间持久化和新一局', async (t) => {
   await api('join', { code, body: { name: '第六位' }, status: 409 });
   await api('start', { code, token: guests[0].token, body: {}, status: 403 });
   await api('start', { ...hostRoom, body: { mode: 'unknown' }, status: 400 });
+  await api('start', { ...hostRoom, body: { mode: 'tutorial' }, status: 400 });
   let snapshot = await api('start', { ...hostRoom, body: {} });
   assert.equal(snapshot.game.mode, 'standard');
   assert.equal(snapshot.game.players.length, 5);

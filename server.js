@@ -16,7 +16,7 @@ const KIT = fileURLToPath(new URL('./output/pdf/yongle-treasure-fleet-print-kit.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', pdf: 'application/pdf', webp: 'image/webp', glb: 'model/gltf-binary' };
 const PAGE_ROUTES = { '/': 'index.html', '/print': 'print.html', '/board-preview': 'board-preview.html' };
-const WEB_FILES = new Set(['index.html', 'styles.css', 'app.js', 'opponent.js', 'room-api.js', 'bulletins.js', 'art.js', 'game.js', 'campaign.js', 'dispatches.js', 'exchange.js', 'leaders.js', 'court.js', 'table.js', 'chart-layout.js', 'sea-chart.js', 'port-motion.js', 'print.html', 'print.css', 'print.js', 'board-preview.html']);
+const WEB_FILES = new Set(['index.html', 'styles.css', 'app.js', 'opponent.js', 'recommend.js', 'room-api.js', 'bulletins.js', 'art.js', 'game.js', 'campaign.js', 'dispatches.js', 'exchange.js', 'leaders.js', 'court.js', 'table.js', 'chart-layout.js', 'sea-chart.js', 'port-motion.js', 'print.html', 'print.css', 'print.js', 'board-preview.html']);
 const THREE_FILES = new Set(['three.module.js', 'three.core.js']);
 const THREE_ADDON_FILES = new Set(['loaders/GLTFLoader.js', 'utils/BufferGeometryUtils.js', 'utils/SkeletonUtils.js']);
 const CHART_FILES = new Set(['sea-chart.webp', 'sea-chart-cover.webp', 'command-plaques.webp',
