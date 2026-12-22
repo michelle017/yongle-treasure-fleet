@@ -424,7 +424,7 @@ dialog:has(.fleet-detail) .modal-close {
   color:#ffebbb;
   background:
     linear-gradient(#011f22 0%, #062e31b0 22%, #07363844 50%, #062a2c 76%, #092d30 100%),
-    url('/assets/sea-chart.webp') 60% 54% / auto 116%;
+    url('/assets/sea-chart-cover.webp') 60% 54% / auto 116%;
   box-shadow:inset 0 0 38px #0010109c;
 }
 .fleet-portrait::after {
@@ -643,7 +643,7 @@ dialog:has(.fleet-detail) .modal-close {
 .harbor-view, .envoy-directory > h2 {
   background:
     linear-gradient(90deg,#092d3066,#032525bd 44%,#0a302eec),
-    url('/assets/sea-chart.webp') 61% 48% / cover;
+    url('/assets/sea-chart-cover.webp') 61% 48% / cover;
   border:1px solid #e1ba75;
   border-radius:6px 6px 0 0;
   box-shadow:inset 0 0 28px #03151799;
@@ -1072,7 +1072,7 @@ dialog:has(.private-letter) { width:min(490px,calc(100vw - 24px)); }
 }
 .envoy-scene {
   position:relative; height:145px; isolation:isolate; border-bottom:2px solid #b88741;
-  background:linear-gradient(160deg,#0a323378,#0a4140b0 62%,#052526ed),url('/assets/sea-chart.webp') 60% center / cover;
+  background:linear-gradient(160deg,#0a323378,#0a4140b0 62%,#052526ed),url('/assets/sea-chart-cover.webp') 60% center / cover;
   box-shadow:inset 0 0 0 3px #14322a,inset 0 0 0 4px #d8b57c99;
 }
 .invitation:nth-child(2) .envoy-scene { background-position:40% center; }
@@ -1321,7 +1321,7 @@ dialog:has(.rule-book) { width:min(820px,calc(100vw - 24px)); }
 .rules .utility { display:flex; margin:13px auto 4px; }
 .rules .fleet-history a { color:#20503f; font-size:13px; }
 .primer {
-  background:linear-gradient(90deg,#173f35b3,#093737ed 44%),url('/assets/sea-chart.webp') 55% 47% / cover;
+  background:linear-gradient(90deg,#173f35b3,#093737ed 44%),url('/assets/sea-chart-cover.webp') 55% 47% / cover;
   border-radius:6px; border:1px solid #80562b; box-shadow:inset 0 0 0 2px #15372c,inset 0 0 0 3px #d4ab6f99;
   display:flex; gap:14px; align-items:center; padding:13px;
 }
@@ -1415,7 +1415,7 @@ dialog:has(.introduction) { width:min(676px,calc(100vw - 24px)); }
   position:relative; isolation:isolate; overflow:hidden; border:1px solid #dcb571;
   border-radius:6px 6px 0 0; padding:31px 0 31px 32px;
   background:linear-gradient(90deg,#062b2df7,#0b3535e8 42%,#0d373846 76%,#09282761),
-    url('/assets/sea-chart.webp') 83% 48% / 135% auto;
+    url('/assets/sea-chart-cover.webp') 83% 48% / 135% auto;
   box-shadow:inset 0 0 30px #031a19bf;
 }
 .intro-chart::after {
@@ -1464,7 +1464,7 @@ dialog:has(.introduction) { width:min(676px,calc(100vw - 24px)); }
   display:flex; align-items:center; justify-content:space-between; gap:10px;
   position:relative; padding:10px 16px; border:2px solid #e1b568; border-radius:9px;
   background:linear-gradient(108deg,#0d4943e0,#082d2dec 47%,#082a2bd9),
-    url('/assets/sea-chart.webp') 55% 46% / cover;
+    url('/assets/sea-chart-cover.webp') 55% 46% / cover;
   box-shadow:inset 0 0 0 2px #613413,inset 0 0 0 3px #eac476,0 8px 30px #04100f85;
 }
 .turn-portrait {
@@ -1732,7 +1732,7 @@ body:has(.port-sheet.port-left) #action-notice { left:auto; right:var(--gutter);
 .landing {
   position:relative; isolation:isolate; min-height:100dvh; overflow:hidden; display:grid; align-items:center;
   background:linear-gradient(90deg,#042428fa 0%,#082e32ef 19%,#092729a6 43%,#00292924 74%),
-    linear-gradient(0deg,#031d28d1,transparent 44%,#05262a44),url('/assets/sea-chart.webp') 53% 46% / cover;
+    linear-gradient(0deg,#031d28d1,transparent 44%,#05262a44),url('/assets/sea-chart-cover.webp') 53% 46% / cover;
 }
 .wind-art { position:absolute; inset:0; z-index:-1; pointer-events:none; }
 .wind-art img { position:absolute; height:auto; filter:drop-shadow(0 15px 16px #01161899); }
@@ -1757,7 +1757,7 @@ body:has(.port-sheet.port-left) #action-notice { left:auto; right:var(--gutter);
 .invite-buttons { display:flex; justify-content:center; flex-wrap:wrap; gap:6px; }
 .waiting [data-remove-ai] { background:none; color:#f7cd85; border:0; padding:7px; }
 @media(max-aspect-ratio: 1/1) {
-  .landing { background:linear-gradient(#052626de, #0a302f6b 33%, #05262c35 56%, #032129f5 86%),url('/assets/sea-chart.webp') 57% 50% / cover; }
+  .landing { background:linear-gradient(#052626de, #0a302f6b 33%, #05262c35 56%, #032129f5 86%),url('/assets/sea-chart-cover.webp') 57% 50% / cover; }
   .start-menu { display:flex; align-items:center; flex-direction:column; margin:0; width:100%; min-height:100dvh; padding:8dvh 0 max(6dvh,env(safe-area-inset-bottom)); }
   .start-menu h1 { font-size:clamp(45px,13.8vw,88px); }
   .start-menu .era { min-width:82vw; }
@@ -1816,4 +1816,23 @@ body:has(.port-sheet.port-left) #action-notice { left:auto; right:var(--gutter);
   .royal-notice { grid-template-columns:56px 1fr 14px; gap:7px; padding:11px 10px 11px 6px; }
   .royal-notice strong { font-size:17px; }
   .royal-notice q,.royal-notice b { font-size:13px; }
+}
+
+/* Keep the first decision on the chart, with both destinations in sight. */
+.first-legs {
+  display:flex; gap:8px; position:absolute; z-index:2; left:50%; transform:translateX(-50%);
+  bottom:var(--dock-bottom);
+}
+.first-legs .hud-button { --face:var(--jade); min-height:62px; padding:6px 23px; gap:7px; white-space:nowrap; font-size:18px; }
+.first-legs img { width:56px; height:46px; object-fit:contain; filter:drop-shadow(0 2px 2px #172320); }
+.first-legs small { display:block; font:500 12px/1.4 var(--sans); letter-spacing:0; color:#f5deb0; margin-top:2px; }
+#map-art { filter:brightness(.76) saturate(.72); }
+@media(max-width:1110px) {
+  .first-legs { bottom:calc(var(--dock-bottom) + 64px); }
+}
+@media(max-width:640px) {
+  .first-legs { bottom:calc(var(--dock-bottom) + 51px); width:calc(100% - var(--gutter)*2); gap:5px; }
+  .first-legs .hud-button { flex:1; min-width:0; min-height:52px; padding:4px 5px; gap:4px; font-size:14px; }
+  .first-legs img { width:36px; height:38px; }
+  .first-legs small { font-size:10px; }
 }

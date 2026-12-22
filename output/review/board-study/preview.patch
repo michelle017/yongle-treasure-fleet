@@ -1,0 +1,246 @@
+--- a/public/app.js
++++ b/public/app.js
+@@ -236,7 +236,7 @@
+ function flatBerth(game, member, portrait) {
+   const sharing = game.players.filter(other => other.port === member.port);
+   const seat = sharing.indexOf(member);
+-  if (member.port === 'champa') {
++  if (member.port === 'champa' || member.port === DEPARTURE_PORT) {
+     const spot = flatPoint(mooring(member.port,seat,sharing.length),portrait);
+     return {...spot,offset:0,compact:sharing.length>1};
+   }
+@@ -296,7 +296,14 @@
+   const pointsLabel = showsPreviousRound
+     ? `第 ${game.round} 轮新发 ${game.ap} 个行动点，第 ${lastSpend.round} 轮已用完 3 点`
+     : `第 ${game.round} 轮，剩余 ${game.ap} 行动点`;
+-  return `<div class="acting-dock">
++  const showSailings=departing && chooseRoute && !player.missionChoices && !portOpen && interactive && !fullChart;
++  const sailings=showSailings ? neighbors(player.port,game).map(id=>{
++    const route = describe(game,{type:'sail', port:id});
++    return `<button class="hud-button" type="button" data-depart="${id}" ${route.enabled ? '' : 'disabled'}>
++      ${renderAsset(id)}<span>${PORTS[id].name} · ${id==='champa'?'通商':'建厂'}<small>${route.enabled?route.detail:route.reason}</small></span>
++    </button>`;
++  }).join('') : '';
++  return `${sailings ? '<nav class="first-legs" aria-label="刘家港首航">'+sailings+'</nav>' : ''}<div class="acting-dock">
+     <button class="crew-toggle hud-button" type="button" data-player="${escape(player.id)}" aria-label="查看${escape(player.name)}">
+       ${renderAsset('role-' + player.role)}<span><small>${label}</small><strong>${escape(player.name)}</strong></span>
+       <span class="dock-resources">
+@@ -310,7 +317,7 @@
+       ${game.offer && (view === 'local' || myShip(game).id === game.offer.to) ? `<button type="button" class="utility primary end-turn" data-modal="trade">答复报价</button>` :
+         bot ? `<button type="button" class="utility primary end-turn" data-fast>快进至我的回合</button>` :
+         choosing ? `<button class="utility primary end-turn" type="button" data-modal="mission">${icon('letter')}选密函</button>` :
+-        departing ? `<button class="utility primary end-turn" type="button" data-depart="${chooseRoute ? '' : 'melaka'}"${interactive ? '' : ' disabled'}>${icon('sail')}<span>${chooseRoute ? '选择首航 <small>占城 / 马六甲</small>' : `<span class="origin-name">从刘家港</span>启航<small>1 点 · ${describe(game,{type:'sail',port:'melaka'}).route.cost} 补给</small>`}</span></button>` : `
++        departing ? `<button class="utility primary end-turn" type="button" data-depart="${chooseRoute ? '' : 'melaka'}"${interactive ? '' : ' disabled'}>${icon('sail')}<span>${sailings ? '首航详情' : chooseRoute ? '选择首航 <small>占城 / 马六甲</small>' : `<span class="origin-name">从刘家港</span>启航<small>1 点 · ${describe(game,{type:'sail',port:'melaka'}).route.cost} 补给</small>`}</span></button>` : `
+       <button class="utility primary end-turn" type="button"${game.result ? ' data-modal="result"' : ' data-action="end"'}${game.result || interactive ? '' : ' disabled'}>
+         ${game.result ? '查看结算' : '结束回合'}${icon('arrow')}
+       </button>`}
+@@ -1676,7 +1683,7 @@
+   if (!game || active(game).id !== ship.id || active(game).mission !== mission) return;
+   if (modal.open && showing === 'mission') modal.close();
+   selected = DEPARTURE_PORT;
+-  portOpen = true;
++  portOpen = !hasChampaRoute(game);
+   render();
+ }
+ 
+--- a/public/styles.css
++++ b/public/styles.css
+@@ -1817,3 +1817,22 @@
+   .royal-notice strong { font-size:17px; }
+   .royal-notice q,.royal-notice b { font-size:13px; }
+ }
++
++/* Keep the first decision on the chart, with both destinations in sight. */
++.first-legs {
++  display:flex; gap:8px; position:absolute; z-index:2; left:50%; transform:translateX(-50%);
++  bottom:var(--dock-bottom);
++}
++.first-legs .hud-button { --face:var(--jade); min-height:62px; padding:6px 23px; gap:7px; white-space:nowrap; font-size:18px; }
++.first-legs img { width:56px; height:46px; object-fit:contain; filter:drop-shadow(0 2px 2px #172320); }
++.first-legs small { display:block; font:500 12px/1.4 var(--sans); letter-spacing:0; color:#f5deb0; margin-top:2px; }
++#map-art { filter:brightness(.76) saturate(.72); }
++@media(max-width:1110px) {
++  .first-legs { bottom:calc(var(--dock-bottom) + 64px); }
++}
++@media(max-width:640px) {
++  .first-legs { bottom:calc(var(--dock-bottom) + 51px); width:calc(100% - var(--gutter)*2); gap:5px; }
++  .first-legs .hud-button { flex:1; min-width:0; min-height:52px; padding:4px 5px; gap:4px; font-size:14px; }
++  .first-legs img { width:36px; height:38px; }
++  .first-legs small { font-size:10px; }
++}
+--- a/public/table.js
++++ b/public/table.js
+@@ -198,7 +198,7 @@
+   let width=0,height=0;
+   let topDown=false,angle=0,frame=0;
+   let yaw=0,desiredYaw=0,dragging=null;
+-  const initialZoom=()=>width/height>=1.25 ? 1.21 : 1;
++  const initialZoom=()=>1;
+   let magnification=1;
+   let overview=false;
+   let cameraPort;
+@@ -228,7 +228,7 @@
+       const landing=mooring(member.port,sharing.indexOf(member.id),sharing.length);
+       const pawnLanding=pawnSpot(member.port,sharing.indexOf(member.id),sharing.length);
+       const current=member.id===snapshot.players[snapshot.turn].id && !snapshot.result;
+-      const size=member.port==='champa' && sharing.length>1 ? .28 : sharing.length>2 ? .37 : .42;
++      const size=member.port===DEPARTURE_PORT && sharing.length>1 ? (sharing.length===5 ? .265 : .32) : member.port==='champa' && sharing.length>1 ? .28 : sharing.length>2 ? .37 : .42;
+       const pawnSize=current ? .48 : .41;
+       let vessel=vessels.get(member.id);
+       if (vessel && (member.role!==vessel.role || (templates && !vessel.ready))) {
+@@ -364,9 +364,9 @@
+   function layout() {
+     const aspect=width/height;
+     const vertical=overview && aspect<.88;
+-    if (vertical) return {vertical, halfWidth:9.25+angle*2.7, halfHeight:19.4};
+-    const halfHeight=overview ? 9.25+angle*2.7 : Math.min(9.25+angle*2.7,Math.max(8.7,16/aspect));
+-    const halfWidth=overview ? 16 : Math.min(16,halfHeight*aspect);
++    if (vertical) return {vertical, halfWidth:7.95+angle*2.4, halfHeight:18.6};
++    const halfHeight=(aspect>=1.25 ? 8.15 : aspect<.7 && cameraPort===DEPARTURE_PORT ? 8.46 : 9.7)*(1+.29*angle);
++    const halfWidth=overview || aspect>=1.25 ? 14.95 : Math.min(14.95,Math.max(4.7,halfHeight*aspect));
+     return {vertical, halfWidth, halfHeight};
+   }
+ 
+@@ -414,7 +414,9 @@
+         y=court.bottom+20;
+       }
+       if (controls && y<controls.bottom+18 && x+right>controls.left) {
+-        y=controls.bottom+18;
++        // A label above the home palace can tuck beside the controls.
++        if (id===DEPARTURE_PORT && width>=1000 && x-controls.left<14) x=controls.left-right-7;
++        else y=controls.bottom+18;
+       }
+       for (const previous of placed) {
+         if (x+right>previous.left && x-half<previous.right && Math.abs(previous.y-y)<36) {
+@@ -451,18 +453,23 @@
+       const local=sites[cameraPort].socket;
+       const halfWidth=layout().halfWidth/magnification;
+       const follow=Math.max(0,WIDTH*.5-halfWidth);
++      const full=width/height>=1.25;
+       const offset=cameraPort===DEPARTURE_PORT ? -2.9 : 0;
+-      targetCenter.x+=THREE.MathUtils.clamp(local.x+offset,-follow,follow);
+-      const baseFocus=cameraPort===DEPARTURE_PORT ? -9 : -4;
++      const followX=THREE.MathUtils.clamp(local.x+offset,-follow,follow);
++      targetCenter.x+=full ? THREE.MathUtils.lerp(.59,followX,THREE.MathUtils.smoothstep(magnification,1,1.45)) : followX;
++      const baseFocus=cameraPort===DEPARTURE_PORT ? -11 : -3;
+       const focus=THREE.MathUtils.lerp(baseFocus,local.z,THREE.MathUtils.smoothstep(magnification,1.21,1.85));
+-      targetCenter.z+=focus*(1-1/magnification);
++      targetCenter.z+=focus*(1-1/magnification)+(full ? -1.16 : cameraPort===DEPARTURE_PORT ? -1.75 : -.32)/magnification;
+     }
+     const {halfWidth,halfHeight,vertical}=layout();
+     const limitX=overview ? 0 : Math.max(0,WIDTH/2-halfWidth/magnification);
+     const limitZ=overview ? 0 : Math.max(0,DEPTH/2-halfHeight/(.775+.225*angle)/magnification);
+     targetCenter.x=THREE.MathUtils.clamp(targetCenter.x,-limitX,limitX);
+     targetCenter.z=THREE.MathUtils.clamp(targetCenter.z,-limitZ,limitZ);
+-    if (vertical) targetCenter.x=.45;
++    if (overview) {
++      targetCenter.x=vertical ? .45 : .59;
++      targetCenter.z=vertical ? -.56 : -1.16;
++    }
+     if (cameraCenter.distanceToSquared(targetCenter)>.00004) {
+       cameraCenter.lerp(targetCenter,reducedMotion.matches || resizing ? 1 : .21);
+       dirty=true;
+@@ -602,11 +609,14 @@
+       const start=landmarks[DEPARTURE_PORT];
+       start.group.visible=start.node.visible=hasDeparture(snapshot);
+       for (const route of paths) {
+-        const {visible,lit,color}=routeState(snapshot,selected,route);
++        const {visible,lit,color,near}=routeState(snapshot,selected,route);
+         route.line.visible=visible;
+-        route.paint.color.set(color);
++        const bright=overview || near;
++        route.paint.color.set(overview && !lit ? '#fbe3ac' : color);
++        route.paint.transparent=!bright;
++        route.paint.opacity=bright ? 1 : .66;
+         route.paint.emissive.set(color);
+-        route.paint.emissiveIntensity=lit ? .64 : .19;
++        route.paint.emissiveIntensity=lit ? .64 : bright ? .23 : .01;
+       }
+       syncVessels(snapshot);
+       if (!frame) frame=requestAnimationFrame(draw);
+--- a/public/sea-chart.js
++++ b/public/sea-chart.js
+@@ -17,8 +17,8 @@
+ };
+ 
+ const bends = {
+-  liujiagang: [[1623,293],[1612,368],[1599,420],[1537,479],[1411,529],[1367,557]],
+-  'liujiagang-champa': [[1565,277],[1479,319],[1453,368]],
++  liujiagang: [[1644,293],[1612,368],[1599,420],[1537,479],[1411,529],[1367,557]],
++  'liujiagang-champa': [[1586,234],[1503,245],[1463,282],[1453,368]],
+   champa: [[1408,463],[1351,509]],
+   melaka: [[1251,563],[1188,533],[1118,539]],
+   sumatra: [[1032,600],[911,592]],
+@@ -46,6 +46,13 @@
+   [[1515,353],[1571,353],[1503,395],[1559,395],[1512,437]]
+ ];
+ export function mooring(port, seat, count) {
++  if (port === DEPARTURE_PORT) {
++    if (count===1) return point([1552,289]);
++    if (count===5 && seat===4) return point([1518,345]);
++    const row = seat>1;
++    return point([ (row ? 1514 : 1530) + (seat%2)*62 + (count===3 && row ? 31 : 0),
++      (row ? 325 : 282)-(count===5 ? (row ? 13 : 5) : 0) ]);
++  }
+   if (port === 'champa') return point(champaMoorings[count][seat]);
+   const p = sites[port].berth.clone();
+   const rowSize = Math.min(count,3);
+@@ -82,6 +89,29 @@
+   const paint = new THREE.MeshStandardMaterial({
+     color:'#0d585c', roughness:1, toneMapped:false, metalness:0
+   });
++  // Reduce high-frequency detail on the table only, leaving the printed
++  // painting, token materials and port art intact.
++  function chartInk(shader) {
++    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
++      #ifdef USE_MAP
++        vec3 ink = texture2D(map,vMapUv).rgb;
++        vec3 wash = texture2D(map,vMapUv,1.85).rgb;
++        vec3 local = mix(wash,ink,.26);
++        vec3 broad = texture2D(map,vMapUv,3.3).rgb;
++        float terrain = smoothstep(-.054,.017, wash.r-wash.b);
++        float shelf = smoothstep(-.065,.025,broad.r-broad.b);
++        vec3 water = vec3(.002,.044,.060) + local * vec3(.16,.27,.27);
++        water += vec3(.001,.092,.074)*shelf;
++        vec3 hills = vec3(.029,.067,.058) + local * vec3(.28,.39,.30);
++        float ridge = smoothstep(.24,.88, vMapUv.y);
++        hills = mix(hills,vec3(.007,.037,.041)+local*vec3(.11,.16,.16),ridge*.82);
++        float surf = smoothstep(.10,.49,ink.r) * (1.-smoothstep(.07,.20,broad.r-broad.b));
++        hills += vec3(.35,.21,.08)*surf;
++        diffuseColor.rgb *= mix(water,hills,terrain);
++      #endif
++    `);
++  }
++  paint.onBeforeCompile = chartInk;
+   const panel = new THREE.Mesh(relief, paint);
+   panel.rotation.x = -Math.PI/2;
+   panel.receiveShadow = true;
+@@ -90,6 +120,7 @@
+   // A continuous, mirrored bleed keeps the board frameless when orbiting.
+   const bleed = new THREE.Mesh(new THREE.PlaneGeometry(WIDTH*3,DEPTH*3),
+     new THREE.MeshBasicMaterial({color:'#0d585c',toneMapped:false}));
++  bleed.material.onBeforeCompile=chartInk;
+   bleed.position.y = -.018;
+   bleed.rotation.x = -Math.PI/2;
+   board.add(bleed);
+@@ -142,7 +173,7 @@
+       const j = i*4;
+       const land = THREE.MathUtils.smoothstep(colors[j]-colors[j+2],-25,68);
+       const taper = Math.min(1, i%(cols+1)/5, (cols-i%(cols+1))/5, i/(cols+1)/5, (vertices.count-i)/(cols+1)/5);
+-      vertices.setZ(i,land*(1-flat[j]/255)*taper*.42);
++      vertices.setZ(i,land*(1-flat[j]/255)*taper*.135);
+     }
+     vertices.needsUpdate = true;
+     relief.computeVertexNormals();
+@@ -154,8 +185,9 @@
+   const current=active(game).port;
+   const departure=from===DEPARTURE_PORT;
+   const lit=(from===current && selected===to) || (to===current && selected===from);
+-  const color=lit ? '#ffc13f' : '#ffedc5';
+-  return {visible: !departure || (to === 'champa' ? hasChampaRoute(game) : hasDeparture(game)), lit, color};
++  const near=from===current || to===current;
++  const color=lit ? '#ff922e' : near ? '#ffdf8a' : '#b1c4b5';
++  return {visible: !departure || (to === 'champa' ? hasChampaRoute(game) : hasDeparture(game)), lit, color, near};
+ }
+ 
+ export function paintFlatRoutes(canvas, game, selected, portrait) {

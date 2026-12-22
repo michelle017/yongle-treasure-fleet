@@ -1,0 +1,8 @@
+*
+!package.json
+!package-lock.json
+!server.js
+!mcp.js
+!public
+!output/pdf/yongle-treasure-fleet-print-kit.pdf
+**/.DS_Store

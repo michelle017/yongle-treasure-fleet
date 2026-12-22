@@ -10,6 +10,16 @@
 
 跨网络联机时，将项目运行在所有玩家均可访问的 Node.js 主机上，再从该地址创建并分享房间。服务默认监听 `0.0.0.0:3000`，可用 `HOST` 和 `PORT` 配置。房间存放在 `.room-data/`，也可通过 `DATA_DIR` 指定持久目录。联机状态由单个服务进程负责。
 
+## 发布到 Coolify
+
+推送到 `master` 后，由 Coolify 按仓库中的 `Dockerfile` 构建并发布。首次需在 Coolify 中设置：
+
+1. 新建 Application，关联代码仓库，分支填 `master`，Build Pack 选 `Dockerfile`，端口填 `3000`，并绑定域名。
+2. 在 Persistent Storage 添加 Volume，挂载到 `/data`。不挂载的话，每次发布都会清空联机房间。
+3. 启用 Auto Deploy。通过 GitHub App 关联的仓库会自动接收推送通知；其他方式须把 Coolify 的 Webhook 地址和密钥填到代码仓库的 Webhook 设置中。
+
+只运行一个实例。健康检查未通过时，新版本不会替换旧版本。
+
 ## 首次游玩
 
 首页只显示三种玩法。首次默认新手模式，进入棋盘直接选择首航。背景和教学可从菜单「新手指南」查看，开局快报仍保留在菜单里。标准模式先选密函再启航。

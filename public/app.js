@@ -11,13 +11,12 @@ import {
 } from './game.js';
 import { EDICTS, HISTORY, SCENARIO, TRIBUTES, VOYAGES, foreignCharts, progress, sealCount } from './court.js';
 import { paintIcons } from './art.js';
-import { flatPoint, mooring, paintFlatRoutes, sailColors, sites } from './sea-chart.js';
-import { createTable, mountMiniature } from './table.js';
+import { flatPoint, mooring, paintFlatRoutes, sailColors, sites } from './chart-layout.js';
 
 const screen = document.querySelector('#screen');
 const portraitChart = matchMedia('(max-aspect-ratio: 7/8)');
 portraitChart.addEventListener('change', () => {
-  if (table===null && gameNow()) render();
+  if (!table && gameNow()) render();
 });
 const modal = document.querySelector('#modal');
 const modalContent = document.querySelector('#modal-content');
@@ -66,6 +65,9 @@ let saleSlot = 0;
 let shownResult;
 let renderLocations = {};
 let table;
+let tableModule;
+let tableLoading = false;
+const loadTable = () => tableModule ??= import('./table.js');
 let topDown = false;
 let inspectedPlayer = '';
 let portOpen = false;
@@ -236,7 +238,7 @@ function saleGood(player) {
 function flatBerth(game, member, portrait) {
   const sharing = game.players.filter(other => other.port === member.port);
   const seat = sharing.indexOf(member);
-  if (member.port === 'champa') {
+  if (member.port === 'champa' || member.port === DEPARTURE_PORT) {
     const spot = flatPoint(mooring(member.port,seat,sharing.length),portrait);
     return {...spot,offset:0,compact:sharing.length>1};
   }
@@ -263,7 +265,7 @@ function chartPanel(game) {
       ${previous ? `data-dx="${previous.x - port.x}" data-dy="${previous.y - port.y}"` : ''}>`;
   }).join('');
   return `<div class="chart" id="chart" aria-label="西洋航海图">
-    <img id="map-art" class="map-layer" src="/assets/sea-chart.webp" alt="">
+    <img id="map-art" class="map-layer" src="/assets/sea-chart-cover.webp" alt="">
     <canvas id="map-routes" class="map-layer" width="1774" height="887" aria-hidden="true"></canvas>
     ${ships}${markers}<p class="motion-caption" role="status"></p>
   </div>`;
@@ -296,7 +298,14 @@ function actingDock(game) {
   const pointsLabel = showsPreviousRound
     ? `第 ${game.round} 轮新发 ${game.ap} 个行动点，第 ${lastSpend.round} 轮已用完 3 点`
     : `第 ${game.round} 轮，剩余 ${game.ap} 行动点`;
-  return `<div class="acting-dock">
+  const showSailings=departing && chooseRoute && !player.missionChoices && !portOpen && interactive && !fullChart;
+  const sailings=showSailings ? neighbors(player.port,game).map(id=>{
+    const route = describe(game,{type:'sail', port:id});
+    return `<button class="hud-button" type="button" data-depart="${id}" ${route.enabled ? '' : 'disabled'}>
+      ${renderAsset(id)}<span>${PORTS[id].name} · ${id==='champa'?'通商':'建厂'}<small>${route.enabled?route.detail:route.reason}</small></span>
+    </button>`;
+  }).join('') : '';
+  return `${sailings ? '<nav class="first-legs" aria-label="刘家港首航">'+sailings+'</nav>' : ''}<div class="acting-dock">
     <button class="crew-toggle hud-button" type="button" data-player="${escape(player.id)}" aria-label="查看${escape(player.name)}">
       ${renderAsset('role-' + player.role)}<span><small>${label}</small><strong>${escape(player.name)}</strong></span>
       <span class="dock-resources">
@@ -310,7 +319,7 @@ function actingDock(game) {
       ${game.offer && (view === 'local' || myShip(game).id === game.offer.to) ? `<button type="button" class="utility primary end-turn" data-modal="trade">答复报价</button>` :
         bot ? `<button type="button" class="utility primary end-turn" data-fast>快进至我的回合</button>` :
         choosing ? `<button class="utility primary end-turn" type="button" data-modal="mission">${icon('letter')}选密函</button>` :
-        departing ? `<button class="utility primary end-turn" type="button" data-depart="${chooseRoute ? '' : 'melaka'}"${interactive ? '' : ' disabled'}>${icon('sail')}<span>${chooseRoute ? '选择首航 <small>占城 / 马六甲</small>' : `<span class="origin-name">从刘家港</span>启航<small>1 点 · ${describe(game,{type:'sail',port:'melaka'}).route.cost} 补给</small>`}</span></button>` : `
+        departing ? `<button class="utility primary end-turn" type="button" data-depart="${chooseRoute ? '' : 'melaka'}"${interactive ? '' : ' disabled'}>${icon('sail')}<span>${sailings ? '首航详情' : chooseRoute ? '选择首航 <small>占城 / 马六甲</small>' : `<span class="origin-name">从刘家港</span>启航<small>1 点 · ${describe(game,{type:'sail',port:'melaka'}).route.cost} 补给</small>`}</span></button>` : `
       <button class="utility primary end-turn" type="button"${game.result ? ' data-modal="result"' : ' data-action="end"'}${game.result || interactive ? '' : ' disabled'}>
         ${game.result ? '查看结算' : '结束回合'}${icon('arrow')}
       </button>`}
@@ -1209,9 +1218,14 @@ function showLogRound(game, round, syncing = false) {
 
 function paintBoard(game) {
   const chart = document.querySelector('#chart');
-  if (table === undefined) {
-    try { table = createTable(); }
-    catch { table = null; }
+  if (table === undefined && !tableLoading) {
+    tableLoading = true;
+    loadTable().then(({createTable}) => {
+      table = createTable();
+      if (gameNow()) render();
+    }).catch(() => {
+      table = null;
+    });
   }
   if (table) {
     table.mount(chart, game, selected, { top: topDown, overview: fullChart });
@@ -1518,6 +1532,7 @@ function modalHTML(kind, tab, code) {
       <li><button type="button" class="utility" data-modal="lobby">${icon('players')}联机大厅</button></li>
       <li><a class="utility" href="/">${icon("anchor")}返回首页</a></li>
       <li><a class="utility" href="/yongle-treasure-fleet-print-kit.pdf" target="_blank" rel="noopener">${icon('crate')}打印实物版</a></li>
+      <li><a class="utility" href="/board-preview" target="_blank" rel="noopener">${icon('port')}九港拼板预览</a></li>
       ${view !== 'online' ? `<li class="reset-entry"><button type="button" class="utility" data-modal="reset">${icon('reset')}重新开始</button></li>` : ''}
     </ul>`;
   }
@@ -1580,7 +1595,11 @@ function openModal(kind, tab = 'create', code = '') {
     modal.querySelector('[data-chapter]').focus({ preventScroll: true });
   }
   const miniature = modal.querySelector('[data-model-role]');
-  if (miniature) closeMiniature = mountMiniature(miniature, Number(miniature.dataset.modelRole));
+  if (miniature) loadTable().then(({mountMiniature}) => {
+    if (modal.open && miniature.isConnected) {
+      closeMiniature = mountMiniature(miniature, Number(miniature.dataset.modelRole));
+    }
+  }).catch(() => {});
 }
 
 function updateRoom(updated, force = false) {
@@ -1676,7 +1695,7 @@ async function selectMission(mission) {
   if (!game || active(game).id !== ship.id || active(game).mission !== mission) return;
   if (modal.open && showing === 'mission') modal.close();
   selected = DEPARTURE_PORT;
-  portOpen = true;
+  portOpen = !hasChampaRoute(game);
   render();
 }
 
