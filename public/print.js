@@ -1,7 +1,7 @@
 import { DISPATCHES } from './dispatches.js';
 import { DEMAND_DECKS, DEMAND_BONUS, INVITATION_REGIONS, invitationValue, LETTER_EVENT, LETTER_REWARD, MISSIONS, MISSION_POINTS, MISSION_GUIDES, STAGES } from './campaign.js';
 import { LEADERS, ROLE_RULES, ROLE_TIPS, award, returnsGold, startingGold, startingSupplies } from './leaders.js';
-import { RECEIPT_GOALS, homewardRoute, EVENTS, GOODS, PORTS, ROLES, DEPARTURE_PORT } from './game.js';
+import { CURRENT_VERSION, RECEIPT_GOALS, homewardRoute, EVENTS, GOODS, PORTS, ROLES, DEPARTURE_PORT } from './game.js';
 import { EDICTS, HISTORY, TRIBUTES, VOYAGES } from './court.js';
 import { paintIcons } from './art.js';
 import { percent, sites, tracks } from './sea-chart.js';
@@ -36,10 +36,12 @@ const eventCards = EVENTS.map((event, i) => card('event event-' + i, '季风事�
   eventRenders[i]==='wind' ? symbol('wind') : product(eventRenders[i]), event.name, i === LETTER_EVENT ?
     `<p>新手 · 本轮每次外交 +1 声望。</p><p>标准 · 第 2–6 轮首次翻到时，开临时邀约，只给应邀船 +${LETTER_REWARD} 声望。其余同新手。</p>` : `<p>${event.text}</p>`));
 const distance = id => homewardRoute({version:8}, id).length - 1;
+const standard = {version:CURRENT_VERSION, mode:'standard'};
+const giftFame = id => `新手 ${award(id,PORTS[id].fame)} / 标准 ${award(id,PORTS[id].fame,false,standard)}`;
 const portCards = harborEntries.map(([id, port]) => card('harbor ' + id, `返航 ${distance(id)} 段 · 含复命 ${distance(id) + 1} 点`, product(id), port.name,
   `<dl><div><dt>特产</dt><dd><canvas data-good="${port.good}"></canvas>${GOODS[port.good]} · ${port.buy} 金</dd></div>
   <div><dt>收购</dt><dd><canvas data-good="${port.gift}"></canvas>${GOODS[port.gift]} · ${port.sell} 金</dd></div>
-  <div><dt>外交</dt><dd>${GOODS[port.gift]} ×1 · ${award(id,port.fame)} 声望</dd></div></dl>
+  <div><dt>献礼</dt><dd>${GOODS[port.gift]} ×1 · ${giftFame(id)} 声望</dd></div></dl>
   <small>永乐纪事 · ${VOYAGES[id]}</small>`)).join('');
 
 const roundTrack = `<div class="printed-track">
@@ -139,7 +141,7 @@ const courtCards = [
 const leaders = Object.entries(LEADERS).map(([id, l]) => {
   const p = PORTS[id];
   return card('ruler',p.name + ' · ' + l.title,product('leader-' + id),l.name,
-    `<p>献${GOODS[p.gift]} · ${award(id,p.fame)} 声望</p><p><strong>${l.offer} · ${award(id,p.fame,true)} 声望</strong></p><p>${l.sharedNeed || l.need}即可免礼</p>${returnsGold(id) ? '<strong>两种方式均回赠 1 金币</strong>' : ''}`);
+    `<p>献${GOODS[p.gift]} · ${giftFame(id)} 声望</p><p><strong>${l.offer} · ${award(id,p.fame,true)} 声望</strong></p><p>${l.sharedNeed || l.need}即可免礼</p>${returnsGold(id) ? '<strong>两种方式均回赠 1 金币</strong>' : ''}`);
 }).join('');
 
 const regionNames = ['海峡', '印度洋', '西部'];
@@ -278,7 +280,7 @@ const roleGuide = `<div class="strategy-sheet">
 </div>`;
 
 kit.innerHTML = [
-  page(1, '航海棋盘', '第十二版 · A4 横向 · 按实际大小打印', printMap + roundTrack + `<p class="board-note">${HISTORY}从刘家港出发，船棋放在对应港口。</p>`),
+  page(1, '航海棋盘', '第十三版 · A4 横向 · 按实际大小打印', printMap + roundTrack + `<p class="board-note">${HISTORY}从刘家港出发，船棋放在对应港口。</p>`),
   page(2, '角色卡与速查卡', '沿外框裁切', `<div class="card-grid">${[...roles, ...references].join('')}</div>`),
   page(3, '季风事件卡', '六张 · 同一纸面单面打印', `<div class="card-grid">${eventCards.join('')}${card('reference', '事件提示', symbol('letter'), '临时邀约',
     '<p>仅标准模式。摆出「来信已用」标记。第 2 轮从海峡、第 3–4 轮从印度洋、第 5–6 轮从西部未展示的牌中抽 1 张，压在事件牌旁。同轮同奖，探索可免礼。轮末将邀约退回牌库，保留标记。</p>')}${card('reference', '事件提示', symbol('wind'), '抽牌',

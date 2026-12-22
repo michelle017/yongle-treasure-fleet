@@ -6,6 +6,12 @@ import { allies, portGoal } from './leaders.js';
 
 export const decisionSeat = game => game && !game.result ? game.offer?.to ?? active(game).id : null;
 
+export const CHAMPA_HINT = '前四船都在马六甲。建议先去占城缔约，帮全队多覆盖一港。';
+export const shouldCoverChampa = game => game.version >= 13 && game.mode === 'standard' &&
+  game.round === 1 && game.players.length === 5 && game.turn === 4 &&
+  active(game).port === DEPARTURE_PORT && !active(game).returned &&
+  game.players.slice(0,4).every(ship => ship.port === 'melaka');
+
 // Generate candidates only for the seat that can act. Both automated and MCP
 // captains use the same rule engine as the browser, including free actions.
 export function choices(game, id) {
@@ -115,7 +121,7 @@ export function computerAction(game) {
     const coastalSurvey = mission === 'survey' || (game.version < 9 && mission === 'atlas');
     const opportunity = relation(game,'champa').invited &&
       (coastalSurvey || ['embassy','emporium'].includes(mission) || (p.role === 2 && mission === 'market'));
-    const coverStrait = count === 5 && (coastalSurvey || mission === 'emporium');
+    const coverStrait = count === 5 && (coastalSurvey || mission === 'emporium' || shouldCoverChampa(game));
     const moving = game.players.filter(ship=>ship.port !== DEPARTURE_PORT);
     const dispatchStop = count < 5 && card?.port === 'champa' &&
       (!moving.length || moving.some(ship=>ship.port === 'melaka')) &&

@@ -97,12 +97,13 @@ test('Streamable HTTP 客户端与真人同局，隔离密函、座次、版本�
   assert.ok(!JSON.stringify(start).includes(ai.bearer.split('.')[1]));
   assert.ok(!start.game.players[1].missionChoices);
   const state = await call('fleet_state');
-  assert.equal(state.version,12);
+  assert.equal(state.version,13);
   assert.ok(state.dispatch.text);
   assert.equal(state.dispatch.port,start.game.invited[0]);
   assert.ok(!Object.hasOwn(start.game,'dispatchSchedule'));
   assert.equal(state.goals.find(g=>g.key==='receipts').goal,2);
   const rules = await call('fleet_rules');
+  assert.match(rules.diplomacy,/献礼比免礼多 2/);
   assert.match(rules.dispatch,/国书/);
   assert.match(rules.chapters,/granary/);
   assert.equal(state.chapter.name,'满剌加建厂');

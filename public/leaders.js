@@ -50,7 +50,7 @@ export const ROLE_TIPS = [
     title: '趁邀约还在，先签约',
     missions: ['straits', 'india'],
     play: '若首轮占城有常规邀约，可用 3 点完成航行、探索、免礼缔约。即使别人本轮已应邀，你仍能拿奖励，首约得 6 声望和 2 金币。',
-    watch: '首约加成只有一次。礼品充足时，送礼比免礼通常多 1 声望。要完成海峡互市，记得留丝绸去苏门答腊卖。'
+    watch: '首约加成只有一次。献礼能多得声望。要完成海峡互市，记得留丝绸去苏门答腊卖。'
   },
   {
     title: '先凑三条，再看第五条',
@@ -87,9 +87,10 @@ export function dealRoles(random) {
 }
 
 export const returnsGold = id => id === 'adan' || id === 'hormuz';
-export function award(id, base, pact = false) {
+export const giftBonus = game => game?.version >= 13 && game.mode === 'standard' ? 1 : 0;
+export function award(id, base, pact = false, game) {
   const full = base + (id === 'champa' ? 1 : returnsGold(id) ? -1 : 0);
-  return full - Number(pact);
+  return pact ? full - 1 : full + giftBonus(game);
 }
 export const startingGold = role => role === 1 ? 9 : 8;
 export const reportGoal = game => Math.ceil(game.players.length / 2);
