@@ -15,10 +15,12 @@ const THREE_ADDONS = fileURLToPath(new URL('./node_modules/three/examples/jsm/',
 const KIT = fileURLToPath(new URL('./output/pdf/yongle-treasure-fleet-print-kit.pdf', import.meta.url));
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', pdf: 'application/pdf', webp: 'image/webp', glb: 'model/gltf-binary' };
-const WEB_FILES = new Set(['index.html', 'styles.css', 'app.js', 'opponent.js', 'room-api.js', 'bulletins.js', 'art.js', 'game.js', 'campaign.js', 'dispatches.js', 'exchange.js', 'leaders.js', 'court.js', 'table.js', 'chart-layout.js', 'sea-chart.js', 'port-motion.js', 'print.html', 'print.css', 'print.js']);
+const PAGE_ROUTES = { '/': 'index.html', '/print': 'print.html', '/board-preview': 'board-preview.html' };
+const WEB_FILES = new Set(['index.html', 'styles.css', 'app.js', 'opponent.js', 'room-api.js', 'bulletins.js', 'art.js', 'game.js', 'campaign.js', 'dispatches.js', 'exchange.js', 'leaders.js', 'court.js', 'table.js', 'chart-layout.js', 'sea-chart.js', 'port-motion.js', 'print.html', 'print.css', 'print.js', 'board-preview.html']);
 const THREE_FILES = new Set(['three.module.js', 'three.core.js']);
 const THREE_ADDON_FILES = new Set(['loaders/GLTFLoader.js', 'utils/BufferGeometryUtils.js', 'utils/SkeletonUtils.js']);
 const CHART_FILES = new Set(['sea-chart.webp', 'sea-chart-cover.webp', 'command-plaques.webp',
+  'nine-port-board-preview.webp', 'nine-port-board-full.webp',
   ...Object.keys(PORTS).flatMap(port => [port + '.glb', port + '.webp'])]);
 const STUDIO_PRODUCTS = /^(?:junk-[0-4]|leader-(?:melaka|champa|sumatra|ceylon|calicut|hormuz|adan|mogadishu)|emperor|role-[0-4]|treasure-ship|malacca|east-port|west-port|buy|sell|resupply|diplomacy|explore|build|treaty|stamp|mallet|timber|workshop)\.(?:webp|glb)$/;
 const ROOM_CODE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -262,7 +264,7 @@ export function createApp({ dataDir = resolve(process.env.DATA_DIR ?? '.room-dat
       if (url.pathname === '/mcp') return await mcp(req,res);
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
       if (!['GET', 'HEAD'].includes(req.method)) throw new HttpError(404, '页面不存在');
-      const filename = url.pathname === '/' ? 'index.html' : url.pathname === '/print' ? 'print.html' : url.pathname.slice(1);
+      const filename = PAGE_ROUTES[url.pathname] ?? url.pathname.slice(1);
       let path;
       if (filename === 'yongle-treasure-fleet-print-kit.pdf' || filename === 'seven-seas-print-kit.pdf') path = KIT;
       else if (WEB_FILES.has(filename)) path = join(PUBLIC, filename);

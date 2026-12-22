@@ -1532,6 +1532,7 @@ function modalHTML(kind, tab, code) {
       <li><button type="button" class="utility" data-modal="lobby">${icon('players')}联机大厅</button></li>
       <li><a class="utility" href="/">${icon("anchor")}返回首页</a></li>
       <li><a class="utility" href="/yongle-treasure-fleet-print-kit.pdf" target="_blank" rel="noopener">${icon('crate')}打印实物版</a></li>
+      <li><a class="utility" href="/board-preview" target="_blank" rel="noopener">${icon('port')}九港拼板预览</a></li>
       ${view !== 'online' ? `<li class="reset-entry"><button type="button" class="utility" data-modal="reset">${icon('reset')}重新开始</button></li>` : ''}
     </ul>`;
   }
