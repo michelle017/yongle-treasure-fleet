@@ -1,0 +1,306 @@
+@page { size: A4 landscape; margin: 8mm; }
+:root { color: #233c32; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #d9ded3; }
+strong, h3 { font-family: "Songti SC", "STSong", serif; }
+p { line-height: 1.55; margin: 0; }
+canvas { image-rendering: auto; }
+:root {
+  --ink:#113e3a; --gold:#d3a154; --red:#94301f; --paper:#fff7e6;
+  --song:"Songti SC","STSong",serif;
+  --lacquer:9.58%; --jade:36.73%; --wood:63.95%; --ivory:91.33%;
+}
+.plaque, header strong, .rule-set h3, .tabletop h3 {
+  display:grid; place-items:center; padding:0 3mm .5mm; height:10mm;
+  color:#ffe9ae; background:url('/assets/command-plaques.webp') 50% var(--face,var(--jade))/104.92% 731.43% no-repeat;
+  font-family:var(--song); font-weight:700; line-height:1.1; white-space:nowrap;
+}
+[data-icon] { display: inline-grid; place-items: center; width: 7mm; height: 7mm; vertical-align: middle; color: #806039; }
+[data-icon] canvas { width: 100%; height: 100%; }
+.screen-tools { position: sticky; top: 0; color: #f8edce; background: #22382f; padding: 12px 16px; display: flex; align-items: center; justify-content: center; gap: 16px; z-index: 2; font-size: 14px; }
+.screen-tools a { color: inherit; }
+.screen-tools button { padding: 7px 10px; font: inherit; background: #ead19b; border: 0; border-radius: 3px; color: #26372e; }
+.page { width: 281mm; height: 193mm; padding: 0 3mm; margin: 10px auto; background: #fffefa; break-after: page; }
+.page:last-child { break-after: auto; }
+.page > header { height: 13mm; border-bottom: .35mm solid #a88c61; display: flex; align-items: center; justify-content: space-between; gap: 4mm; margin-bottom: 3mm; padding: 0 1mm; }
+header p { display: flex; align-items: center; gap: 3mm; font-size: 8.8pt; }
+header strong { --face:var(--wood); width:41mm; font-size:15pt; letter-spacing:.1em; }
+header p span { font-size: 11pt; font-weight: 600; }
+header b { display:grid; place-items:center; width:7mm; height:7mm; background:var(--red); color:#ffebbf; border:.6mm double #e3b779; font:700 10pt var(--song); }
+header p span { font:700 14pt var(--song); color:var(--ink); }
+.printed-map { width:100%; height:143mm; position:relative; border:.9mm double #d8ac62; background:#10403e; }
+.printed-map > img, #atlas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.printed-port { width:17mm; height:15mm; position:absolute; transform:translate(-50%,-74%); }
+.printed-port img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(.3mm .8mm .5mm #061718cc); }
+.printed-port b { --face:var(--ivory); color:#341d0b; position:absolute; bottom:98%; left:50%; transform:translateX(-50%);
+  min-width:18mm; height:6.6mm; font-size:10pt; filter:drop-shadow(0 .4mm .4mm #071b13); }
+.printed-port.liujiagang b { --face:var(--lacquer); color:#fff0c2; }
+.printed-port.sumatra { margin-top:10mm; }
+.printed-port.sumatra b { top:97%; bottom:auto; }
+.printed-port.melaka b { left:75%; }
+.printed-port.champa b { left:38%; }
+.printed-port.adan { margin-top:-1mm; }
+.ocean-name { position:absolute; left:35%; top:84%; color:#f5db9e; font:700 16pt var(--song); letter-spacing:.5em; }
+.printed-track { display: flex; justify-content: space-between; align-items: center; border: .35mm solid #a48c61; background: #f3e8cd; margin-top: 3mm; padding: 1.5mm 4mm; }
+.printed-track div { display: flex; align-items: center; gap: 3mm; font-size: 11pt; }
+.printed-track span:not([data-icon]) { display: grid; place-items: center; border: .35mm solid #a48c61; border-radius: 50%; width: 11mm; height: 11mm; font-size: 11pt; }
+.board-note { margin: 2mm 0 0; font-size: 8.5pt; color: #5c5947; }
+.card-grid { display: grid; grid-template-columns: repeat(4,63mm); grid-auto-rows: 83mm; gap: 3mm; justify-content: center; }
+.cut { border: .28mm solid #584f41; }
+.printed-track { background:#103a36; color:#f7e6b5; border:.7mm double #d2a969; margin-top:2mm; }
+.printed-track [data-icon] { color:#ecc687; }
+.printed-track .key { font-size:9pt; gap:1.5mm; }
+.key i { width:7.5mm; border-bottom:1mm dotted #fff2c2; }
+.card {
+  --face:var(--jade); --edge:#123e3b; --view:55% 13%;
+  display:grid; background:var(--edge); padding:1mm;
+}
+.card-inner {
+  position:relative; border:.55mm double #dfb265; background:linear-gradient(115deg,#f2dbad,var(--paper) 42%,#fff4d7 75%,#f2dcad);
+  text-align:center; display:grid; grid-template-rows:39mm 1fr; min-width:0;
+}
+.medal {
+  display:flex; align-items:flex-end; justify-content:center; position:relative; padding-bottom:4.2mm;
+  background:linear-gradient(#0b251fb8,transparent 40%,#081d1b6b),url('/assets/sea-chart.webp') var(--view) / 245% auto;
+  border-bottom:.65mm double #936025;
+}
+.card:nth-child(2n) { --view:91% 40%; }
+.card:nth-child(3n) { --view:15% 54%; }
+.card:nth-child(4n) { --view:65% 88%; }
+.card-top { position:absolute; top:0; left:0; right:0; font-size:8pt; letter-spacing:.08em; color:#fff2c6; background:var(--edge);
+  padding:.7mm 0; border-bottom:.22mm solid #f1c773; line-height:1.25; }
+.medal .product-art { width:41mm; height:28mm; object-fit:contain; filter:drop-shadow(0 1mm .8mm #071d1aaf); }
+.medal [data-icon] { width:20mm; height:20mm; padding:4mm; margin-bottom:3.5mm; border-radius:50%; background:#123a35; color:#ffdb90; border:.9mm double #e3b468; }
+.card h3 { position:absolute; left:50%; transform:translateX(-50%); top:33.9mm; margin:0; width:47mm; font-size:15pt; letter-spacing:.08em; }
+.card-text { display:grid; align-content:center; justify-items:center; padding:6mm 2.7mm 1.5mm; font-size:9.5pt; color:#342516; }
+.card-text p { line-height:1.52; }
+.card-text p + p { margin-top:1mm; }
+.card-text small { font-size:7.5pt; line-height:1.4; }
+.card-text strong { color:#902d1b; }
+.card-text dl { margin:0 0 1mm; width:100%; font-size:8.8pt; }
+.card-text dl div { display:flex; justify-content:space-between; line-height:1.5; border-bottom:.18mm solid #c399586b; }
+.card-text dt { color:#854326; font-weight:700; }
+.card-text dd { margin:0; }
+.role-0 { --suit:#ae321d; }
+.role-1 { --suit:#086349; }
+.role-2 { --suit:#214e96; }
+.role-3 { --suit:#813873; }
+.role-4 { --suit:#ab6005; }
+.role { --edge:var(--suit); }
+.role .medal .product-art:first-of-type { width:24mm; }
+.role .medal .product-art:last-of-type { width:23mm; height:20mm; }
+.initial { display:flex; align-items:center; justify-content:center; gap:1mm; color:var(--ink);
+  font:700 10pt var(--song); border-bottom:.25mm solid #c3a563; padding:0 1mm 1.4mm; margin-bottom:1.6mm; }
+.initial [data-icon] { width:5mm; height:5mm; }
+.initial [data-icon]+[data-icon] { margin-left:2mm; }
+.edict,.ruler,.event-2 { --face:var(--lacquer); --edge:#84291d; }
+.edict .card-text,.ruler .card-text { font-size:9pt; }
+.edict .medal,.ruler .medal { background:linear-gradient(120deg,#550c0b99,#d7a44944),url('/assets/sea-chart.webp') var(--view)/250% auto; }
+.reference,.mission-card { --face:var(--wood); --edge:#50311b; }
+.mission-card { --edge:#173d42; }
+.action-reference .card-text { font-size:9.1pt; }
+.action-reference .card-text p,.reference .card-text p { text-align:justify; }
+.harbor .card-text { padding-top:5.8mm; }
+.harbor .medal { background-position:center, var(--port-view,50% 55%); }
+.hormuz,.adan,.mogadishu { --port-view:5% 24%; }
+.champa,.melaka,.sumatra { --port-view:98% 38%; }
+.ceylon { --port-view:50% 90%; }
+.assembly { font-size: 10pt; margin: 2mm 2mm 4mm; }
+.standee-row { display: grid; grid-template-columns: repeat(5, 46mm); justify-content: center; gap: 4mm; margin-top: 6mm; }
+.standee { background: #f3e9d3; text-align: center; }
+.ship-half { height: 35mm; display: grid; justify-items: center; align-content: center; gap: .5mm; background: linear-gradient(#03332c33 0 81%,var(--suit) 81%),url("/assets/sea-chart.webp") 44% 96% / 230% auto; color: #fff0c7; }
+
+.ship-half .product-art { width: 33mm; height: 26mm; object-fit: contain; }
+.ship-half b { font-size: 11pt; line-height: 1; }
+.ship-half.reverse { transform: rotate(180deg); border-top: .4mm dashed #e2d6b5; }
+.base { height: 12mm; display: grid; place-items: center; color: #72583b; font-size: 9pt; border-top: .33mm dashed #746244; }
+.base:first-child { border-top: 0; border-bottom: .33mm dashed #746244; }
+.counter-row { display: flex; justify-content: center; align-items:center; gap: 3mm; margin: 10mm auto 0; }
+.chit { display: grid; justify-items: center; align-content: center; width: 19mm; height: 19mm; border-radius: 50%; background: #efdab0; outline: .27mm solid #ad8d59; outline-offset: -.9mm; }
+.chit [data-icon] { width: 8mm; height: 8mm; }
+.chit b { font-size: 8pt; line-height: 1.15; }
+.chit.compass { width:10mm; height:10mm; }
+.chit.compass [data-icon] { display:none; }
+.chit.compass b { font-size:7.5pt; }
+.calibration { width:50mm; margin:5mm auto 0; text-align:center; font-size:8pt; }
+.calibration::before { content:''; display:block; height:2mm; border:.25mm solid currentColor; border-top:0; margin-bottom:1mm; }
+.flat-row { display: flex; justify-content: center; align-items: center; gap: 3mm; margin-top: 6mm; font-size: 8pt; }
+.flat-ship { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #334c40; color: #fff2c9; width: 15mm; height: 15mm; border-radius: 50%; box-shadow: inset 0 0 0 .7mm var(--suit); }
+.flat-ship img { width: 11mm; height: 9mm; object-fit: contain; }
+.flat-ship b { line-height: 1; }
+.rule-set { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; margin-bottom: 4mm; }
+.rule-set article { padding: 2mm 3mm; border: .28mm solid #b7a483; background: #f5eddb; }
+.rule-set h3 { width:32mm; font-size:11pt; height:7.5mm; margin:0 0 1mm; }
+.rule-set p, .action-rules p { font-size: 9pt; line-height: 1.48; }
+.action-rules { display: grid; }
+.action-rules div { display: grid; grid-template-columns: 7mm 14mm 1fr; gap: 2mm; align-items: center; border-bottom: .23mm solid #cfc1a1; padding: .65mm 1mm; }
+.action-rules strong { font-size: 11pt; }
+@media print {
+  body { background: none; }
+  .screen-tools { display: none; }
+  .page { margin: 0; }
+}
+.invitation-pool { display:grid; grid-template-columns:12mm repeat(3,33mm); align-items:center; gap:2mm; }
+.invitation-pool + .invitation-pool { margin-top:2mm; }
+.invitation-tile { width:33mm; height:22mm; display:grid; place-content:center; justify-items:center; gap:.5mm; background:#f2dbac; color:#653a26; }
+.invitation-tile strong { font-size:13pt; }
+.invitation-tile small { font-size:7.5pt; }
+.invitation-tile b { font-size:8.5pt; }
+.invitation-cut-sheet { grid-column:span 2; padding:2mm 4mm; background:#fcf7e8; border:.28mm solid #b7a483; }
+.invitation-cut-sheet h3 { margin:0 0 2mm; font-size:13pt; color:#76462c; }
+.court-note { border-left:1.1mm solid var(--red); padding:1.5mm 3mm; background:#f6e5c2; color:#752e1a; font-size:9pt; line-height:1.45; margin-bottom:1mm; }
+.invitation-tile { color:#fff0c2; background:linear-gradient(130deg,#9e3724,#701711); outline:.6mm double #e5b465; outline-offset:-1.35mm; }
+.dock-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.6mm; }
+.berth { border:.55mm double #cc9d5c; padding:1mm; background:linear-gradient(#0d292ca8,#10343488),url('/assets/sea-chart.webp') 50% 95% / 180% auto; }
+.berth.liujiagang { background:#822719; }
+.berth > div { display:flex; align-items:center; justify-content:center; }
+.berth > div:first-child { height:10mm; font-size:12pt; gap:2mm; }
+.berth img { width:14mm; height:10mm; object-fit:contain; }
+.moorings { gap:1mm; padding:.8mm 0; }
+.moorings span { display:grid; place-items:center; background:#fbebc9; color:var(--suit); width:16mm; height:16mm; border-radius:50%;
+  border:.75mm double var(--suit); font:700 12pt var(--song); }
+/* Optional folded figures. Each printed face has the same height and fold line. */
+.fleet-guide, .figure-row { display:grid; grid-template-columns:repeat(5,1fr); gap:2.5mm; }
+.fleet-guide article { background:linear-gradient(#052522c9,#0525229e),url('/assets/sea-chart.webp') 60% 62% / cover; border:.75mm double var(--gold); }
+.fleet-guide article div { display:flex; align-items:end; justify-content:center; padding:2mm 0 1.2mm; }
+.fleet-guide img { width:18mm; height:28mm; object-fit:contain; filter:drop-shadow(0 1mm .6mm #041b1e); }
+.fleet-guide img+img { width:31mm; height:26mm; }
+.fleet-guide h3 { --face:var(--wood); margin:0 1mm 1.5mm; height:8mm; font-size:10.5pt; }
+.figure-row { margin-top:4mm; justify-items:center; }
+.figure-piece { width:35mm; }
+.figure-face { position:relative; height:46mm; display:grid; place-items:center; grid-template-rows:39mm 7mm;
+  background:radial-gradient(ellipse at center,#fff7d9 0%,#e6c282 60%,#b6874c 90%); }
+.figure-face::before { content:''; position:absolute; inset:1mm 1mm 8mm; border:.8mm double #fff2b8; border-radius:14mm 14mm 1mm 1mm; }
+.figure-face img { width:30mm; height:37mm; object-fit:contain; filter:drop-shadow(0 .5mm .3mm #220e0778); }
+.figure-face strong { width:100%; text-align:center; color:#fff3c8; background:var(--suit); font:700 11pt/7mm var(--song); }
+.figure-face:nth-child(2) { transform:rotate(180deg); border-top:.5mm dashed #4e2e13; }
+.role .medal { background:linear-gradient(#00191192,#002a2aba),url('/assets/sea-chart.webp') var(--view)/235% auto; }
+.role .medal .product-art:first-of-type { width:22mm; height:28mm; }
+.role .medal .product-art:last-of-type { width:29mm; height:24mm; }
+
+
+/* Cut pieces use straight, shared edges for batch trimming. */
+.token-set { margin:0 auto 2.2mm; width:270mm; }
+.token-line, .goods-row { display:flex; align-items:center; }
+.token-line { height:15mm; }
+.token-line h3 { margin:0; width:35mm; background:var(--suit); color:#fff3cb; text-align:center; font-size:12pt; }
+.token-line h3 small { display:block; font:8pt "PingFang SC",sans-serif; }
+.ship-seal { width:11mm; height:11mm; background:var(--suit); color:#fff8d2; text-align:center;
+  font:700 14pt/10mm var(--song); outline:.55mm double #ffd681; outline-offset:-1mm; }
+.proof { width:18mm; height:15mm; display:grid; place-content:center; justify-items:center; color:var(--ink); background:#e7f0e6; }
+.proof strong { font-size:8.5pt; }
+.proof small { font-size:7.5pt; }
+.proof.receipt { color:#693b0b; background:#f8e5bb; }
+.proof.work,.proof.relief { background:var(--suit); color:#fff8dc; height:11mm; width:21mm; }
+.proof.relief { background:#631e15; }
+.token-line p { margin-left:4mm; font-size:8pt; }
+.money { display:grid; grid-template-columns:repeat(12,22mm); width:264mm; margin:0 auto 3mm; }
+.cash { height:16mm; display:grid; grid-template-columns:10mm 9mm; align-content:center; justify-content:center;
+  place-items:center; outline:.6mm double #94631c; outline-offset:-1.1mm;
+  color:#6a3207; background:linear-gradient(120deg,#eac17a,#fff1b6 50%,#eac17a); }
+.cash strong { font-size:18pt; line-height:1; grid-row:span 2; }
+.cash small { font-size:7.5pt; }
+.cash [data-icon] { height:6mm; width:6mm; color:inherit; }
+.fame .cash { color:#ffedb6; background:linear-gradient(130deg,#123b35,#226055,#112e2b); outline-color:#d4b271; }
+.tabletop { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(2,85mm); gap:3mm; }
+.tabletop article { background:linear-gradient(120deg,#fcf8ec,#f5e8ca); padding:0 4mm 2mm; }
+.tabletop header { height:25mm; margin:0 -4mm 2mm; display:flex; align-items:center; gap:5mm; padding:0 5mm;
+  color:#ffe4ab; background:linear-gradient(100deg,#10373555,#103735 80%),url('/assets/sea-chart.webp') 58% 55% /cover; }
+.tabletop header img { width:32mm; height:23mm; object-fit:contain; filter:drop-shadow(0 1mm 1mm #04131199); }
+.tabletop header div { text-align:center; }
+.tabletop header small { font-size:8pt; letter-spacing:.15em; }
+.tabletop h3 { margin:.8mm 0 0; font-size:16pt; height:11mm; width:54mm; --face:var(--wood); }
+.tabletop strong { font-size:12pt; color:var(--red); }
+.tabletop p { margin-top:1mm; font-size:10pt; line-height:1.52; }
+.berth { color:#ffeabc; }
+.food { display:grid; grid-template-columns:repeat(20,13.5mm); justify-content:center; margin-top:4mm; }
+.ration,.cargo-token { background:#f8eccf; display:grid; place-items:center; align-content:center; }
+.ration { height:19mm; }
+.ration img { width:12mm; height:12mm; object-fit:contain; }
+.ration b,.cargo-token b { font-size:8pt; line-height:1.45; }
+.goods-row { justify-content:center; }
+.cargo-token { height:20mm; width:18mm; }
+.cargo-token:nth-child(3n) { background:#17433c; color:#fff4c2; }
+.cargo-token canvas { width:13mm; height:13mm; }
+
+/* Five 11 mm seal chits sit below the terms without covering the portrait. */
+.ruler .card-inner { grid-template-rows:34mm 1fr 12.5mm; }
+.ruler .medal .product-art { height:23mm; }
+.ruler h3 { top:28.9mm; }
+.ruler .card-text { padding-top:5.4mm; padding-bottom:.5mm; }
+.ruler .card-text p { line-height:1.35; margin:0; }
+.seal-docks { display:flex; justify-content:center; gap:.6mm; align-items:center; }
+.seal-docks span { display:grid; place-content:center; border:.27mm dashed var(--suit); color:var(--suit);
+  width:11mm; height:11mm; font:700 11pt var(--song); background:#fff6db; }
+.tabletop article { display:flex; flex-direction:column; }
+.tabletop footer { display:flex; align-items:center; justify-content:space-evenly; gap:1mm;
+  margin-top:auto; background:var(--ink); border:.6mm double #debb83; padding:1mm; color:#fff1c8; font-size:9pt; }
+.tabletop footer [data-icon] { color:#ebc583; height:5mm; width:5mm; }
+.tabletop footer b { color:#ffd184; }
+
+.proof.delivery { width:11mm; height:11mm; background:var(--suit); color:white; }
+.proof.delivery small { font-size:6.8pt; }
+.demand-card.far { --edge:#773021; --face:var(--lacquer); }
+.demand-card .card-inner { grid-template-rows:39mm 1fr 13mm; }
+.demand-card .card-text { padding-top:5mm; gap:1mm; font-size:9pt; }
+.demand-item { display:flex; gap:1.5mm; align-items:center; color:#873218; font:700 12pt var(--song); }
+.demand-item canvas { width:9mm; height:9mm; }
+.page[data-page="17"] .reference .card-text { font-size:8.8pt; }
+.page[data-page="17"] .reference p { line-height:1.4; }
+
+.printed-track .print-phases { gap:1mm; }
+.print-phases div { gap:1.2mm; padding:1mm 1.8mm; border-radius:1.3mm; }
+.print-phases strong { font-size:9pt; }
+.print-phases .phase-0 { background:#276648; }
+.print-phases .phase-1 { background:#225779; }
+.print-phases .phase-2 { background:#8d3a27; }
+.printed-track .print-phases span:not([data-icon]) { width:9mm; height:9mm; background:#fff0d0; color:#332211; }
+.harbor dd canvas { width:4.3mm; height:4.3mm; vertical-align:middle; margin-right:1mm; }
+.mission-clue { color:#8d351c; font-size:8.7pt; }
+.quick-set { display:grid; grid-template-columns:repeat(5,53mm); justify-content:space-between; }
+.quick-card { display:grid; grid-template-rows:repeat(2,86mm); background:#fff6df; color:#392c20; border:.25mm solid #694924; }
+.quick-card section { padding:2mm 2.3mm; display:flex; flex-direction:column; justify-content:space-between; font-size:8.6pt; }
+.quick-card .quick-back { transform:rotate(180deg); background:#f3ecd7; --face:var(--lacquer); }
+.quick-card section + section { border-top:.3mm dashed #7a4827; }
+.quick-card .plaque { height:8mm; margin:0; font-size:11pt; }
+.quick-card p,.quick-card b { line-height:1.34; }
+.quick-card b { text-align:center; font-size:8.1pt; color:#892d1c; }
+.quick-card strong { color:#14554e; font-weight:900; }
+.quick-card table { border-collapse:collapse; font-size:9pt; text-align:center; color:#123d35; }
+.quick-card th,.quick-card td { padding:.45mm; border:.2mm solid #946b3a; }
+.quick-card thead { background:#194541; color:#fff0cc; }
+
+.quick-card section { box-shadow:inset 1mm 0 var(--suit); }
+
+/* Page 20 stays intact beside the board. */
+.strategy-sheet { color:var(--ink); font-size:10pt; }
+.strategy-sheet article, .strategy-head {
+  display:grid; grid-template-columns:62mm 33mm 96mm 1fr; align-items:center;
+}
+.strategy-head { background:var(--ink); color:#ffebc7; height:10mm; font:700 12pt var(--song); }
+.strategy-head span { padding-left:3mm; }
+.strategy-head span:first-child { padding-left:6mm; }
+.strategy-sheet article { height:30mm; border-bottom:.25mm solid #cba566; box-shadow:inset 1.2mm 0 var(--suit); }
+.strategy-sheet article:nth-child(even) { background:#fbf4e4; }
+.strategy-sheet article > * { padding:0 3mm; }
+.strategy-sheet article p { line-height:1.48; }
+.strategy-role { display:flex; align-items:center; gap:1mm; }
+.strategy-role img { width:20mm; height:24mm; object-fit:contain; }
+.strategy-role h3 { font-size:13pt; margin:0 0 1mm; color:var(--suit); }
+.strategy-role p { font-size:9pt; }
+.strategy-letters span { display:block; font:700 11pt/1.85 var(--song); }
+.strategy-sheet strong { color:var(--red); font-size:11.5pt; }
+.strategy-sheet footer { display:flex; align-items:center; gap:5mm; height:14mm; font-size:10pt; padding-left:3mm; }
+
+/* The ribbon identifies the invitation being replaced, including joint letters. */
+.royal-card.area-1 { --edge:#354460; --face:var(--wood); }
+.royal-card.area-2 { --edge:#713420; --face:var(--lacquer); }
+.royal-card .medal { overflow:hidden; }
+.royal-card .card-top { z-index:2; font:700 10pt var(--song); letter-spacing:.06em; }
+.royal-card .medal img:first-of-type { position:absolute; width:39mm; height:26mm; left:-2mm; bottom:4mm; }
+.royal-card .medal img:last-child { position:absolute; width:35mm; height:27.5mm; right:-1mm; bottom:4mm; }
+.royal-card .card-text { grid-template-rows:5mm 11mm 7mm 8mm; padding:5.5mm 1.5mm 1mm; align-items:center; }
+.royal-card .card-text small { font-size:8.5pt; color:var(--edge); }
+.royal-card .card-text p:first-of-type { font:9.4pt/1.35 var(--song); color:#664421; max-width:50mm; }
+.royal-card .card-text p:last-child { font-size:9pt; line-height:1.32; font-weight:600; }
+.royal-card .card-text strong { display:block; width:100%; font-size:10pt; border-block:.2mm solid #cdab74; line-height:1.55; }

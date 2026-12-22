@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17231e">
+  <title>永乐宝船 · The Yongle Treasure Fleet</title>
+  <link rel="icon" href="/assets/treasure-ship.webp" type="image/webp">
+  <link rel="preload" as="image" href="/assets/command-plaques.webp">
+  <link rel="preload" as="image" href="/assets/sea-chart.webp">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="importmap">
+    { "imports": { "three": "/vendor/three.module.js", "three/addons/": "/vendor/addons/" } }
+  </script>
+</head>
+<body class="at-home">
+  <header class="topbar">
+    <div class="top-inner">
+      <a class="brand" href="/" aria-label="永乐宝船首页">
+        <span class="brand-mark"><img src="/assets/treasure-ship.webp" alt="" width="38" height="38"></span>
+        <strong>永乐宝船</strong>
+      </a>
+      <nav aria-label="游戏菜单">
+        <button class="hud-button menu-button" id="menu-button" type="button"><span data-icon="menu" aria-hidden="true"></span><span>菜单</span></button>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="screen" aria-label="游戏棋盘"></section>
+  </main>
+  <dialog id="modal" aria-labelledby="modal-title"><div id="modal-content"></div></dialog>
+  <aside id="news-banner" aria-label="最新快报" aria-live="polite" aria-atomic="true"></aside>
+  <div id="action-notice" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="turn-notice" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

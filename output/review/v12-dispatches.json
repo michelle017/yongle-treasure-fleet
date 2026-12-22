@@ -1,0 +1,3604 @@
+{
+  "sample": {
+    "2 v11": {
+      "games": 600,
+      "ok": 499,
+      "ties": 0,
+      "split": 313,
+      "champa": 481,
+      "west": 332,
+      "far": [
+        121,
+        211,
+        2
+      ],
+      "home": 1200,
+      "reported": 1191,
+      "mission": 978,
+      "relief": 64,
+      "swaps": 365,
+      "swapGames": 303,
+      "westWin": [
+        278,
+        151
+      ],
+      "nearWin": [
+        720,
+        348
+      ],
+      "roles": [
+        [
+          220,
+          108
+        ],
+        [
+          191,
+          93
+        ],
+        [
+          205,
+          100
+        ],
+        [
+          182,
+          88
+        ],
+        [
+          200,
+          110
+        ]
+      ],
+      "seats": [
+        [
+          499,
+          225
+        ],
+        [
+          499,
+          274
+        ]
+      ],
+      "card": {},
+      "paidGames": 0,
+      "multi": 0,
+      "paid": 0,
+      "changeStart": 0,
+      "changeWest": 0,
+      "changeRoute": 0,
+      "changeWinner": 0
+    },
+    "2 passive": {
+      "games": 600,
+      "ok": 499,
+      "ties": 0,
+      "split": 313,
+      "champa": 481,
+      "west": 332,
+      "far": [
+        121,
+        211,
+        2
+      ],
+      "home": 1200,
+      "reported": 1193,
+      "mission": 987,
+      "relief": 72,
+      "swaps": 366,
+      "swapGames": 299,
+      "westWin": [
+        280,
+        155
+      ],
+      "nearWin": [
+        718,
+        344
+      ],
+      "roles": [
+        [
+          220,
+          110
+        ],
+        [
+          191,
+          91
+        ],
+        [
+          205,
+          100
+        ],
+        [
+          182,
+          87
+        ],
+        [
+          200,
+          111
+        ]
+      ],
+      "seats": [
+        [
+          499,
+          223
+        ],
+        [
+          499,
+          276
+        ]
+      ],
+      "card": {
+        "fair": {
+          "draws": 91,
+          "signed": 88,
+          "paid": 41,
+          "used": 38
+        },
+        "bazaar": {
+          "draws": 139,
+          "signed": 12,
+          "paid": 0,
+          "used": 0
+        },
+        "coast": {
+          "draws": 87,
+          "signed": 1,
+          "paid": 0,
+          "used": 0
+        },
+        "spices": {
+          "draws": 162,
+          "signed": 194,
+          "paid": 0,
+          "used": 0
+        },
+        "credit": {
+          "draws": 104,
+          "signed": 51,
+          "paid": 15,
+          "used": 15
+        },
+        "silk": {
+          "draws": 86,
+          "signed": 39,
+          "paid": 39,
+          "used": 36
+        },
+        "councils": {
+          "draws": 160,
+          "signed": 13,
+          "paid": 6,
+          "used": 6
+        },
+        "passage": {
+          "draws": 102,
+          "signed": 39,
+          "paid": 15,
+          "used": 15
+        },
+        "depot": {
+          "draws": 96,
+          "signed": 41,
+          "paid": 41,
+          "used": 37
+        },
+        "anchorage": {
+          "draws": 139,
+          "signed": 176,
+          "paid": 176,
+          "used": 113
+        },
+        "atlas": {
+          "draws": 108,
+          "signed": 40,
+          "paid": 40,
+          "used": 38
+        },
+        "exchange": {
+          "draws": 114,
+          "signed": 48,
+          "paid": 0,
+          "used": 0
+        },
+        "escort": {
+          "draws": 99,
+          "signed": 0,
+          "paid": 0,
+          "used": 0
+        },
+        "pilots": {
+          "draws": 107,
+          "signed": 115,
+          "paid": 55,
+          "used": 52
+        },
+        "porcelain": {
+          "draws": 100,
+          "signed": 45,
+          "paid": 12,
+          "used": 12
+        },
+        "convoy": {
+          "draws": 106,
+          "signed": 105,
+          "paid": 105,
+          "used": 82
+        }
+      },
+      "paidGames": 364,
+      "multi": 101,
+      "paid": 545,
+      "changeStart": 0,
+      "changeWest": 4,
+      "changeRoute": 3,
+      "changeWinner": 12
+    },
+    "2 v12": {
+      "games": 600,
+      "ok": 510,
+      "ties": 0,
+      "split": 351,
+      "champa": 475,
+      "west": 370,
+      "far": [
+        164,
+        206,
+        20
+      ],
+      "home": 1198,
+      "reported": 1179,
+      "mission": 991,
+      "relief": 89,
+      "swaps": 339,
+      "swapGames": 274,
+      "westWin": [
+        315,
+        172
+      ],
+      "nearWin": [
+        705,
+        338
+      ],
+      "roles": [
+        [
+          225,
+          110
+        ],
+        [
+          195,
+          92
+        ],
+        [
+          211,
+          102
+        ],
+        [
+          188,
+          94
+        ],
+        [
+          201,
+          112
+        ]
+      ],
+      "seats": [
+        [
+          510,
+          237
+        ],
+        [
+          510,
+          273
+        ]
+      ],
+      "card": {
+        "fair": {
+          "draws": 91,
+          "signed": 89,
+          "paid": 56,
+          "used": 54
+        },
+        "bazaar": {
+          "draws": 139,
+          "signed": 42,
+          "paid": 30,
+          "used": 24
+        },
+        "coast": {
+          "draws": 87,
+          "signed": 5,
+          "paid": 5,
+          "used": 5
+        },
+        "spices": {
+          "draws": 162,
+          "signed": 196,
+          "paid": 51,
+          "used": 49
+        },
+        "credit": {
+          "draws": 104,
+          "signed": 53,
+          "paid": 23,
+          "used": 21
+        },
+        "silk": {
+          "draws": 86,
+          "signed": 52,
+          "paid": 52,
+          "used": 42
+        },
+        "councils": {
+          "draws": 160,
+          "signed": 17,
+          "paid": 8,
+          "used": 8
+        },
+        "passage": {
+          "draws": 102,
+          "signed": 36,
+          "paid": 17,
+          "used": 17
+        },
+        "depot": {
+          "draws": 96,
+          "signed": 41,
+          "paid": 41,
+          "used": 37
+        },
+        "anchorage": {
+          "draws": 139,
+          "signed": 179,
+          "paid": 179,
+          "used": 113
+        },
+        "atlas": {
+          "draws": 108,
+          "signed": 43,
+          "paid": 40,
+          "used": 38
+        },
+        "exchange": {
+          "draws": 114,
+          "signed": 51,
+          "paid": 51,
+          "used": 47
+        },
+        "escort": {
+          "draws": 99,
+          "signed": 0,
+          "paid": 0,
+          "used": 0
+        },
+        "pilots": {
+          "draws": 107,
+          "signed": 115,
+          "paid": 92,
+          "used": 85
+        },
+        "porcelain": {
+          "draws": 100,
+          "signed": 53,
+          "paid": 17,
+          "used": 17
+        },
+        "convoy": {
+          "draws": 106,
+          "signed": 98,
+          "paid": 98,
+          "used": 82
+        }
+      },
+      "paidGames": 462,
+      "multi": 118,
+      "paid": 760,
+      "changeStart": 64,
+      "changeWest": 123,
+      "changeRoute": 166,
+      "changeWinner": 95
+    },
+    "3 v11": {
+      "games": 600,
+      "ok": 513,
+      "ties": 0,
+      "split": 448,
+      "champa": 689,
+      "west": 715,
+      "far": [
+        352,
+        363,
+        9
+      ],
+      "home": 1800,
+      "reported": 1790,
+      "mission": 1404,
+      "relief": 93,
+      "swaps": 869,
+      "swapGames": 507,
+      "westWin": [
+        615,
+        199
+      ],
+      "nearWin": [
+        924,
+        314
+      ],
+      "roles": [
+        [
+          306,
+          87
+        ],
+        [
+          307,
+          95
+        ],
+        [
+          314,
+          99
+        ],
+        [
+          317,
+          118
+        ],
+        [
+          295,
+          114
+        ]
+      ],
+      "seats": [
+        [
+          513,
+          185
+        ],
+        [
+          513,
+          162
+        ],
+        [
+          513,
+          166
+        ]
+      ],
+      "card": {},
+      "paidGames": 0,
+      "multi": 0,
+      "paid": 0,
+      "changeStart": 0,
+      "changeWest": 0,
+      "changeRoute": 0,
+      "changeWinner": 0
+    },
+    "3 passive": {
+      "games": 600,
+      "ok": 513,
+      "ties": 0,
+      "split": 448,
+      "champa": 689,
+      "west": 719,
+      "far": [
+        355,
+        364,
+        10
+      ],
+      "home": 1800,
+      "reported": 1786,
+      "mission": 1413,
+      "relief": 90,
+      "swaps": 874,
+      "swapGames": 509,
+      "westWin": [
+        619,
+        201
+      ],
+      "nearWin": [
+        920,
+        312
+      ],
+      "roles": [
+        [
+          307,
+          85
+        ],
+        [
+          307,
+          102
+        ],
+        [
+          313,
+          96
+        ],
+        [
+          316,
+          122
+        ],
+        [
+          296,
+          108
+        ]
+      ],
+      "seats": [
+        [
+          513,
+          184
+        ],
+        [
+          513,
+          157
+        ],
+        [
+          513,
+          172
+        ]
+      ],
+      "card": {
+        "pilots": {
+          "draws": 102,
+          "signed": 143,
+          "paid": 79,
+          "used": 62
+        },
+        "anchorage": {
+          "draws": 147,
+          "signed": 298,
+          "paid": 298,
+          "used": 126
+        },
+        "escort": {
+          "draws": 99,
+          "signed": 1,
+          "paid": 1,
+          "used": 1
+        },
+        "fair": {
+          "draws": 103,
+          "signed": 149,
+          "paid": 71,
+          "used": 61
+        },
+        "porcelain": {
+          "draws": 93,
+          "signed": 89,
+          "paid": 19,
+          "used": 17
+        },
+        "spices": {
+          "draws": 139,
+          "signed": 281,
+          "paid": 0,
+          "used": 0
+        },
+        "silk": {
+          "draws": 105,
+          "signed": 69,
+          "paid": 69,
+          "used": 59
+        },
+        "bazaar": {
+          "draws": 150,
+          "signed": 13,
+          "paid": 0,
+          "used": 0
+        },
+        "depot": {
+          "draws": 105,
+          "signed": 60,
+          "paid": 60,
+          "used": 52
+        },
+        "passage": {
+          "draws": 114,
+          "signed": 84,
+          "paid": 28,
+          "used": 24
+        },
+        "convoy": {
+          "draws": 88,
+          "signed": 148,
+          "paid": 148,
+          "used": 85
+        },
+        "councils": {
+          "draws": 164,
+          "signed": 14,
+          "paid": 14,
+          "used": 14
+        },
+        "coast": {
+          "draws": 113,
+          "signed": 1,
+          "paid": 0,
+          "used": 0
+        },
+        "atlas": {
+          "draws": 92,
+          "signed": 69,
+          "paid": 69,
+          "used": 53
+        },
+        "credit": {
+          "draws": 89,
+          "signed": 83,
+          "paid": 36,
+          "used": 32
+        },
+        "exchange": {
+          "draws": 97,
+          "signed": 71,
+          "paid": 0,
+          "used": 0
+        }
+      },
+      "paidGames": 433,
+      "multi": 212,
+      "paid": 892,
+      "changeStart": 0,
+      "changeWest": 8,
+      "changeRoute": 7,
+      "changeWinner": 40
+    },
+    "3 v12": {
+      "games": 600,
+      "ok": 519,
+      "ties": 1,
+      "split": 481,
+      "champa": 712,
+      "west": 777,
+      "far": [
+        411,
+        366,
+        72
+      ],
+      "home": 1798,
+      "reported": 1768,
+      "mission": 1450,
+      "relief": 135,
+      "swaps": 800,
+      "swapGames": 479,
+      "westWin": [
+        666,
+        209
+      ],
+      "nearWin": [
+        891,
+        310
+      ],
+      "roles": [
+        [
+          304,
+          83
+        ],
+        [
+          310,
+          96.5
+        ],
+        [
+          324,
+          105.5
+        ],
+        [
+          317,
+          120
+        ],
+        [
+          302,
+          114
+        ]
+      ],
+      "seats": [
+        [
+          519,
+          193.5
+        ],
+        [
+          519,
+          157.5
+        ],
+        [
+          519,
+          168
+        ]
+      ],
+      "card": {
+        "pilots": {
+          "draws": 102,
+          "signed": 160,
+          "paid": 140,
+          "used": 93
+        },
+        "anchorage": {
+          "draws": 147,
+          "signed": 301,
+          "paid": 301,
+          "used": 130
+        },
+        "escort": {
+          "draws": 99,
+          "signed": 4,
+          "paid": 4,
+          "used": 3
+        },
+        "fair": {
+          "draws": 103,
+          "signed": 162,
+          "paid": 107,
+          "used": 85
+        },
+        "porcelain": {
+          "draws": 93,
+          "signed": 100,
+          "paid": 28,
+          "used": 23
+        },
+        "spices": {
+          "draws": 139,
+          "signed": 280,
+          "paid": 70,
+          "used": 53
+        },
+        "silk": {
+          "draws": 105,
+          "signed": 114,
+          "paid": 114,
+          "used": 80
+        },
+        "bazaar": {
+          "draws": 150,
+          "signed": 64,
+          "paid": 57,
+          "used": 38
+        },
+        "depot": {
+          "draws": 105,
+          "signed": 60,
+          "paid": 60,
+          "used": 52
+        },
+        "passage": {
+          "draws": 114,
+          "signed": 88,
+          "paid": 23,
+          "used": 20
+        },
+        "convoy": {
+          "draws": 88,
+          "signed": 141,
+          "paid": 141,
+          "used": 85
+        },
+        "councils": {
+          "draws": 164,
+          "signed": 32,
+          "paid": 32,
+          "used": 25
+        },
+        "coast": {
+          "draws": 113,
+          "signed": 19,
+          "paid": 19,
+          "used": 17
+        },
+        "atlas": {
+          "draws": 92,
+          "signed": 69,
+          "paid": 66,
+          "used": 52
+        },
+        "credit": {
+          "draws": 89,
+          "signed": 81,
+          "paid": 36,
+          "used": 30
+        },
+        "exchange": {
+          "draws": 97,
+          "signed": 73,
+          "paid": 73,
+          "used": 60
+        }
+      },
+      "paidGames": 546,
+      "multi": 303,
+      "paid": 1271,
+      "changeStart": 61,
+      "changeWest": 276,
+      "changeRoute": 301,
+      "changeWinner": 163
+    },
+    "4 v11": {
+      "games": 600,
+      "ok": 503,
+      "ties": 2,
+      "split": 523,
+      "champa": 939,
+      "west": 968,
+      "far": [
+        424,
+        544,
+        11
+      ],
+      "home": 2400,
+      "reported": 2378,
+      "mission": 1785,
+      "relief": 163,
+      "swaps": 1473,
+      "swapGames": 586,
+      "westWin": [
+        805,
+        188
+      ],
+      "nearWin": [
+        1207,
+        315
+      ],
+      "roles": [
+        [
+          394,
+          87
+        ],
+        [
+          402,
+          110.5
+        ],
+        [
+          402,
+          87
+        ],
+        [
+          402,
+          111
+        ],
+        [
+          412,
+          107.5
+        ]
+      ],
+      "seats": [
+        [
+          503,
+          126.5
+        ],
+        [
+          503,
+          116.5
+        ],
+        [
+          503,
+          124.5
+        ],
+        [
+          503,
+          135.5
+        ]
+      ],
+      "card": {},
+      "paidGames": 0,
+      "multi": 0,
+      "paid": 0,
+      "changeStart": 0,
+      "changeWest": 0,
+      "changeRoute": 0,
+      "changeWinner": 0
+    },
+    "4 passive": {
+      "games": 600,
+      "ok": 505,
+      "ties": 2,
+      "split": 523,
+      "champa": 939,
+      "west": 971,
+      "far": [
+        427,
+        544,
+        12
+      ],
+      "home": 2400,
+      "reported": 2381,
+      "mission": 1794,
+      "relief": 160,
+      "swaps": 1478,
+      "swapGames": 586,
+      "westWin": [
+        813,
+        194
+      ],
+      "nearWin": [
+        1207,
+        311
+      ],
+      "roles": [
+        [
+          396,
+          100
+        ],
+        [
+          404,
+          106.5
+        ],
+        [
+          404,
+          84
+        ],
+        [
+          402,
+          107
+        ],
+        [
+          414,
+          107.5
+        ]
+      ],
+      "seats": [
+        [
+          505,
+          129.5
+        ],
+        [
+          505,
+          116.5
+        ],
+        [
+          505,
+          119.5
+        ],
+        [
+          505,
+          139.5
+        ]
+      ],
+      "card": {
+        "silk": {
+          "draws": 99,
+          "signed": 89,
+          "paid": 89,
+          "used": 67
+        },
+        "councils": {
+          "draws": 143,
+          "signed": 7,
+          "paid": 7,
+          "used": 7
+        },
+        "passage": {
+          "draws": 103,
+          "signed": 97,
+          "paid": 30,
+          "used": 26
+        },
+        "anchorage": {
+          "draws": 155,
+          "signed": 408,
+          "paid": 408,
+          "used": 143
+        },
+        "escort": {
+          "draws": 88,
+          "signed": 3,
+          "paid": 3,
+          "used": 2
+        },
+        "pilots": {
+          "draws": 114,
+          "signed": 237,
+          "paid": 118,
+          "used": 95
+        },
+        "porcelain": {
+          "draws": 100,
+          "signed": 96,
+          "paid": 22,
+          "used": 19
+        },
+        "depot": {
+          "draws": 92,
+          "signed": 87,
+          "paid": 87,
+          "used": 63
+        },
+        "credit": {
+          "draws": 100,
+          "signed": 130,
+          "paid": 52,
+          "used": 40
+        },
+        "convoy": {
+          "draws": 90,
+          "signed": 187,
+          "paid": 187,
+          "used": 88
+        },
+        "spices": {
+          "draws": 150,
+          "signed": 395,
+          "paid": 0,
+          "used": 0
+        },
+        "exchange": {
+          "draws": 96,
+          "signed": 91,
+          "paid": 0,
+          "used": 0
+        },
+        "coast": {
+          "draws": 105,
+          "signed": 2,
+          "paid": 1,
+          "used": 1
+        },
+        "fair": {
+          "draws": 109,
+          "signed": 231,
+          "paid": 124,
+          "used": 90
+        },
+        "bazaar": {
+          "draws": 152,
+          "signed": 19,
+          "paid": 0,
+          "used": 0
+        },
+        "atlas": {
+          "draws": 104,
+          "signed": 90,
+          "paid": 90,
+          "used": 74
+        }
+      },
+      "paidGames": 500,
+      "multi": 277,
+      "paid": 1218,
+      "changeStart": 0,
+      "changeWest": 22,
+      "changeRoute": 23,
+      "changeWinner": 52
+    },
+    "4 v12": {
+      "games": 600,
+      "ok": 514,
+      "ties": 5,
+      "split": 528,
+      "champa": 997,
+      "west": 1063,
+      "far": [
+        530,
+        533,
+        75
+      ],
+      "home": 2400,
+      "reported": 2360,
+      "mission": 1861,
+      "relief": 190,
+      "swaps": 1367,
+      "swapGames": 572,
+      "westWin": [
+        920,
+        233
+      ],
+      "nearWin": [
+        1136,
+        281
+      ],
+      "roles": [
+        [
+          404,
+          103
+        ],
+        [
+          413,
+          96.5
+        ],
+        [
+          413,
+          98.5
+        ],
+        [
+          407,
+          94.5
+        ],
+        [
+          419,
+          121.5
+        ]
+      ],
+      "seats": [
+        [
+          514,
+          122.5
+        ],
+        [
+          514,
+          146.5
+        ],
+        [
+          514,
+          121
+        ],
+        [
+          514,
+          124
+        ]
+      ],
+      "card": {
+        "silk": {
+          "draws": 99,
+          "signed": 141,
+          "paid": 141,
+          "used": 88
+        },
+        "councils": {
+          "draws": 143,
+          "signed": 36,
+          "paid": 36,
+          "used": 23
+        },
+        "passage": {
+          "draws": 103,
+          "signed": 102,
+          "paid": 37,
+          "used": 26
+        },
+        "anchorage": {
+          "draws": 155,
+          "signed": 401,
+          "paid": 401,
+          "used": 143
+        },
+        "escort": {
+          "draws": 88,
+          "signed": 4,
+          "paid": 4,
+          "used": 2
+        },
+        "pilots": {
+          "draws": 114,
+          "signed": 273,
+          "paid": 218,
+          "used": 111
+        },
+        "porcelain": {
+          "draws": 100,
+          "signed": 118,
+          "paid": 44,
+          "used": 31
+        },
+        "depot": {
+          "draws": 92,
+          "signed": 87,
+          "paid": 87,
+          "used": 63
+        },
+        "credit": {
+          "draws": 100,
+          "signed": 132,
+          "paid": 63,
+          "used": 48
+        },
+        "convoy": {
+          "draws": 90,
+          "signed": 187,
+          "paid": 187,
+          "used": 88
+        },
+        "spices": {
+          "draws": 150,
+          "signed": 393,
+          "paid": 99,
+          "used": 79
+        },
+        "exchange": {
+          "draws": 96,
+          "signed": 93,
+          "paid": 93,
+          "used": 74
+        },
+        "coast": {
+          "draws": 105,
+          "signed": 18,
+          "paid": 14,
+          "used": 11
+        },
+        "fair": {
+          "draws": 109,
+          "signed": 253,
+          "paid": 178,
+          "used": 104
+        },
+        "bazaar": {
+          "draws": 152,
+          "signed": 120,
+          "paid": 102,
+          "used": 67
+        },
+        "atlas": {
+          "draws": 104,
+          "signed": 92,
+          "paid": 82,
+          "used": 66
+        }
+      },
+      "paidGames": 578,
+      "multi": 415,
+      "paid": 1786,
+      "changeStart": 68,
+      "changeWest": 365,
+      "changeRoute": 397,
+      "changeWinner": 203
+    },
+    "5 v11": {
+      "games": 600,
+      "ok": 526,
+      "ties": 2,
+      "split": 596,
+      "champa": 1428,
+      "west": 1752,
+      "far": [
+        990,
+        762,
+        32
+      ],
+      "home": 3000,
+      "reported": 2955,
+      "mission": 2351,
+      "relief": 305,
+      "swaps": 1789,
+      "swapGames": 588,
+      "westWin": [
+        1541,
+        301.5
+      ],
+      "nearWin": [
+        1089,
+        224.5
+      ],
+      "roles": [
+        [
+          526,
+          113
+        ],
+        [
+          526,
+          85
+        ],
+        [
+          526,
+          121
+        ],
+        [
+          526,
+          107
+        ],
+        [
+          526,
+          100
+        ]
+      ],
+      "seats": [
+        [
+          526,
+          115
+        ],
+        [
+          526,
+          112.5
+        ],
+        [
+          526,
+          87.5
+        ],
+        [
+          526,
+          106
+        ],
+        [
+          526,
+          105
+        ]
+      ],
+      "card": {},
+      "paidGames": 0,
+      "multi": 0,
+      "paid": 0,
+      "changeStart": 0,
+      "changeWest": 0,
+      "changeRoute": 0,
+      "changeWinner": 0
+    },
+    "5 passive": {
+      "games": 600,
+      "ok": 525,
+      "ties": 2,
+      "split": 596,
+      "champa": 1428,
+      "west": 1754,
+      "far": [
+        992,
+        762,
+        34
+      ],
+      "home": 3000,
+      "reported": 2954,
+      "mission": 2357,
+      "relief": 299,
+      "swaps": 1797,
+      "swapGames": 588,
+      "westWin": [
+        1539,
+        305
+      ],
+      "nearWin": [
+        1086,
+        220
+      ],
+      "roles": [
+        [
+          525,
+          103.5
+        ],
+        [
+          525,
+          92
+        ],
+        [
+          525,
+          114.5
+        ],
+        [
+          525,
+          111
+        ],
+        [
+          525,
+          104
+        ]
+      ],
+      "seats": [
+        [
+          525,
+          116
+        ],
+        [
+          525,
+          114.5
+        ],
+        [
+          525,
+          80.5
+        ],
+        [
+          525,
+          101
+        ],
+        [
+          525,
+          113
+        ]
+      ],
+      "card": {
+        "exchange": {
+          "draws": 104,
+          "signed": 99,
+          "paid": 0,
+          "used": 0
+        },
+        "councils": {
+          "draws": 149,
+          "signed": 0,
+          "paid": 0,
+          "used": 0
+        },
+        "porcelain": {
+          "draws": 114,
+          "signed": 175,
+          "paid": 23,
+          "used": 23
+        },
+        "convoy": {
+          "draws": 79,
+          "signed": 197,
+          "paid": 197,
+          "used": 79
+        },
+        "bazaar": {
+          "draws": 155,
+          "signed": 0,
+          "paid": 0,
+          "used": 0
+        },
+        "passage": {
+          "draws": 97,
+          "signed": 147,
+          "paid": 14,
+          "used": 12
+        },
+        "pilots": {
+          "draws": 97,
+          "signed": 240,
+          "paid": 113,
+          "used": 83
+        },
+        "anchorage": {
+          "draws": 141,
+          "signed": 440,
+          "paid": 440,
+          "used": 138
+        },
+        "escort": {
+          "draws": 111,
+          "signed": 10,
+          "paid": 10,
+          "used": 7
+        },
+        "silk": {
+          "draws": 116,
+          "signed": 97,
+          "paid": 97,
+          "used": 83
+        },
+        "credit": {
+          "draws": 96,
+          "signed": 167,
+          "paid": 92,
+          "used": 61
+        },
+        "coast": {
+          "draws": 96,
+          "signed": 2,
+          "paid": 0,
+          "used": 0
+        },
+        "fair": {
+          "draws": 111,
+          "signed": 295,
+          "paid": 161,
+          "used": 104
+        },
+        "spices": {
+          "draws": 155,
+          "signed": 500,
+          "paid": 0,
+          "used": 0
+        },
+        "atlas": {
+          "draws": 86,
+          "signed": 106,
+          "paid": 106,
+          "used": 71
+        },
+        "depot": {
+          "draws": 93,
+          "signed": 85,
+          "paid": 85,
+          "used": 68
+        }
+      },
+      "paidGames": 495,
+      "multi": 298,
+      "paid": 1338,
+      "changeStart": 0,
+      "changeWest": 26,
+      "changeRoute": 26,
+      "changeWinner": 62
+    },
+    "5 v12": {
+      "games": 600,
+      "ok": 523,
+      "ties": 1,
+      "split": 596,
+      "champa": 1428,
+      "west": 1898,
+      "far": [
+        1110,
+        788,
+        154
+      ],
+      "home": 2998,
+      "reported": 2905,
+      "mission": 2390,
+      "relief": 413,
+      "swaps": 1764,
+      "swapGames": 585,
+      "westWin": [
+        1695,
+        323
+      ],
+      "nearWin": [
+        920,
+        200
+      ],
+      "roles": [
+        [
+          523,
+          107
+        ],
+        [
+          523,
+          92
+        ],
+        [
+          523,
+          90.5
+        ],
+        [
+          523,
+          124
+        ],
+        [
+          523,
+          109.5
+        ]
+      ],
+      "seats": [
+        [
+          523,
+          119.5
+        ],
+        [
+          523,
+          105.5
+        ],
+        [
+          523,
+          83
+        ],
+        [
+          523,
+          100
+        ],
+        [
+          523,
+          115
+        ]
+      ],
+      "card": {
+        "exchange": {
+          "draws": 104,
+          "signed": 103,
+          "paid": 103,
+          "used": 82
+        },
+        "councils": {
+          "draws": 149,
+          "signed": 65,
+          "paid": 63,
+          "used": 40
+        },
+        "porcelain": {
+          "draws": 114,
+          "signed": 213,
+          "paid": 36,
+          "used": 30
+        },
+        "convoy": {
+          "draws": 79,
+          "signed": 197,
+          "paid": 197,
+          "used": 79
+        },
+        "bazaar": {
+          "draws": 155,
+          "signed": 172,
+          "paid": 172,
+          "used": 101
+        },
+        "passage": {
+          "draws": 97,
+          "signed": 161,
+          "paid": 36,
+          "used": 22
+        },
+        "pilots": {
+          "draws": 97,
+          "signed": 240,
+          "paid": 188,
+          "used": 94
+        },
+        "anchorage": {
+          "draws": 141,
+          "signed": 438,
+          "paid": 438,
+          "used": 137
+        },
+        "escort": {
+          "draws": 111,
+          "signed": 16,
+          "paid": 16,
+          "used": 11
+        },
+        "silk": {
+          "draws": 116,
+          "signed": 188,
+          "paid": 188,
+          "used": 105
+        },
+        "credit": {
+          "draws": 96,
+          "signed": 192,
+          "paid": 112,
+          "used": 69
+        },
+        "coast": {
+          "draws": 96,
+          "signed": 16,
+          "paid": 12,
+          "used": 10
+        },
+        "fair": {
+          "draws": 111,
+          "signed": 295,
+          "paid": 201,
+          "used": 107
+        },
+        "spices": {
+          "draws": 155,
+          "signed": 493,
+          "paid": 121,
+          "used": 71
+        },
+        "atlas": {
+          "draws": 86,
+          "signed": 132,
+          "paid": 126,
+          "used": 73
+        },
+        "depot": {
+          "draws": 93,
+          "signed": 85,
+          "paid": 85,
+          "used": 68
+        }
+      },
+      "paidGames": 583,
+      "multi": 470,
+      "paid": 2094,
+      "changeStart": 0,
+      "changeWest": 565,
+      "changeRoute": 514,
+      "changeWinner": 227
+    }
+  },
+  "holdout": {
+    "2 v11": {
+      "games": 600,
+      "ok": 504,
+      "ties": 0,
+      "split": 305,
+      "champa": 471,
+      "west": 331,
+      "far": [
+        123,
+        208,
+        5
+      ],
+      "home": 1200,
+      "reported": 1194,
+      "mission": 972,
+      "relief": 53,
+      "swaps": 365,
+      "swapGames": 309,
+      "westWin": [
+        278,
+        146
+      ],
+      "nearWin": [
+        730,
+        358
+      ],
+      "roles": [
+        [
+          224,
+          104
+        ],
+        [
+          217,
+          115
+        ],
+        [
+          199,
+          96
+        ],
+        [
+          186,
+          101
+        ],
+        [
+          182,
+          88
+        ]
+      ],
+      "seats": [
+        [
+          504,
+          233
+        ],
+        [
+          504,
+          271
+        ]
+      ],
+      "card": {},
+      "paidGames": 0,
+      "multi": 0,
+      "paid": 0,
+      "changeStart": 0,
+      "changeWest": 0,
+      "changeRoute": 0,
+      "changeWinner": 0
+    },
+    "2 v12": {
+      "games": 600,
+      "ok": 524,
+      "ties": 0,
+      "split": 352,
+      "champa": 466,
+      "west": 380,
+      "far": [
+        172,
+        208,
+        31
+      ],
+      "home": 1199,
+      "reported": 1183,
+      "mission": 989,
+      "relief": 77,
+      "swaps": 347,
+      "swapGames": 290,
+      "westWin": [
+        327,
+        162
+      ],
+      "nearWin": [
+        721,
+        362
+      ],
+      "roles": [
+        [
+          226,
+          97
+        ],
+        [
+          224,
+          119
+        ],
+        [
+          213,
+          110
+        ],
+        [
+          199,
+          105
+        ],
+        [
+          186,
+          93
+        ]
+      ],
+      "seats": [
+        [
+          524,
+          245
+        ],
+        [
+          524,
+          279
+        ]
+      ],
+      "card": {
+        "convoy": {
+          "draws": 99,
+          "signed": 97,
+          "paid": 97,
+          "used": 79
+        },
+        "anchorage": {
+          "draws": 151,
+          "signed": 173,
+          "paid": 173,
+          "used": 111
+        },
+        "passage": {
+          "draws": 107,
+          "signed": 38,
+          "paid": 22,
+          "used": 21
+        },
+        "silk": {
+          "draws": 113,
+          "signed": 66,
+          "paid": 66,
+          "used": 59
+        },
+        "bazaar": {
+          "draws": 162,
+          "signed": 37,
+          "paid": 23,
+          "used": 18
+        },
+        "porcelain": {
+          "draws": 107,
+          "signed": 62,
+          "paid": 16,
+          "used": 15
+        },
+        "fair": {
+          "draws": 114,
+          "signed": 112,
+          "paid": 78,
+          "used": 75
+        },
+        "councils": {
+          "draws": 143,
+          "signed": 13,
+          "paid": 10,
+          "used": 9
+        },
+        "exchange": {
+          "draws": 94,
+          "signed": 43,
+          "paid": 43,
+          "used": 39
+        },
+        "coast": {
+          "draws": 101,
+          "signed": 8,
+          "paid": 6,
+          "used": 6
+        },
+        "spices": {
+          "draws": 144,
+          "signed": 173,
+          "paid": 43,
+          "used": 38
+        },
+        "credit": {
+          "draws": 90,
+          "signed": 48,
+          "paid": 21,
+          "used": 19
+        },
+        "escort": {
+          "draws": 104,
+          "signed": 1,
+          "paid": 1,
+          "used": 1
+        },
+        "pilots": {
+          "draws": 102,
+          "signed": 110,
+          "paid": 86,
+          "used": 80
+        },
+        "depot": {
+          "draws": 78,
+          "signed": 35,
+          "paid": 35,
+          "used": 32
+        },
+        "atlas": {
+          "draws": 91,
+          "signed": 37,
+          "paid": 37,
+          "used": 34
+        }
+      },
+      "paidGames": 467,
+      "multi": 115,
+      "paid": 757,
+      "changeStart": 79,
+      "changeWest": 127,
+      "changeRoute": 180,
+      "changeWinner": 101
+    },
+    "3 v11": {
+      "games": 600,
+      "ok": 512,
+      "ties": 0,
+      "split": 440,
+      "champa": 688,
+      "west": 678,
+      "far": [
+        312,
+        366,
+        18
+      ],
+      "home": 1800,
+      "reported": 1783,
+      "mission": 1418,
+      "relief": 125,
+      "swaps": 825,
+      "swapGames": 490,
+      "westWin": [
+        593,
+        195
+      ],
+      "nearWin": [
+        943,
+        317
+      ],
+      "roles": [
+        [
+          318,
+          107
+        ],
+        [
+          318,
+          110
+        ],
+        [
+          318,
+          78
+        ],
+        [
+          296,
+          108
+        ],
+        [
+          286,
+          109
+        ]
+      ],
+      "seats": [
+        [
+          512,
+          169
+        ],
+        [
+          512,
+          185
+        ],
+        [
+          512,
+          158
+        ]
+      ],
+      "card": {},
+      "paidGames": 0,
+      "multi": 0,
+      "paid": 0,
+      "changeStart": 0,
+      "changeWest": 0,
+      "changeRoute": 0,
+      "changeWinner": 0
+    },
+    "3 v12": {
+      "games": 600,
+      "ok": 522,
+      "ties": 0,
+      "split": 450,
+      "champa": 714,
+      "west": 730,
+      "far": [
+        376,
+        354,
+        61
+      ],
+      "home": 1800,
+      "reported": 1763,
+      "mission": 1463,
+      "relief": 147,
+      "swaps": 794,
+      "swapGames": 472,
+      "westWin": [
+        648,
+        221
+      ],
+      "nearWin": [
+        918,
+        301
+      ],
+      "roles": [
+        [
+          325,
+          106
+        ],
+        [
+          319,
+          103
+        ],
+        [
+          329,
+          96
+        ],
+        [
+          300,
+          105
+        ],
+        [
+          293,
+          112
+        ]
+      ],
+      "seats": [
+        [
+          522,
+          185
+        ],
+        [
+          522,
+          161
+        ],
+        [
+          522,
+          176
+        ]
+      ],
+      "card": {
+        "fair": {
+          "draws": 112,
+          "signed": 195,
+          "paid": 130,
+          "used": 96
+        },
+        "anchorage": {
+          "draws": 164,
+          "signed": 321,
+          "paid": 321,
+          "used": 139
+        },
+        "atlas": {
+          "draws": 89,
+          "signed": 65,
+          "paid": 59,
+          "used": 45
+        },
+        "convoy": {
+          "draws": 95,
+          "signed": 137,
+          "paid": 137,
+          "used": 87
+        },
+        "spices": {
+          "draws": 159,
+          "signed": 311,
+          "paid": 74,
+          "used": 53
+        },
+        "coast": {
+          "draws": 116,
+          "signed": 17,
+          "paid": 17,
+          "used": 15
+        },
+        "depot": {
+          "draws": 106,
+          "signed": 66,
+          "paid": 66,
+          "used": 57
+        },
+        "bazaar": {
+          "draws": 151,
+          "signed": 75,
+          "paid": 61,
+          "used": 40
+        },
+        "escort": {
+          "draws": 94,
+          "signed": 2,
+          "paid": 2,
+          "used": 2
+        },
+        "silk": {
+          "draws": 93,
+          "signed": 95,
+          "paid": 95,
+          "used": 69
+        },
+        "councils": {
+          "draws": 126,
+          "signed": 18,
+          "paid": 18,
+          "used": 16
+        },
+        "credit": {
+          "draws": 99,
+          "signed": 85,
+          "paid": 41,
+          "used": 36
+        },
+        "exchange": {
+          "draws": 97,
+          "signed": 64,
+          "paid": 64,
+          "used": 53
+        },
+        "pilots": {
+          "draws": 97,
+          "signed": 167,
+          "paid": 136,
+          "used": 91
+        },
+        "porcelain": {
+          "draws": 110,
+          "signed": 112,
+          "paid": 29,
+          "used": 22
+        },
+        "passage": {
+          "draws": 92,
+          "signed": 80,
+          "paid": 28,
+          "used": 21
+        }
+      },
+      "paidGames": 537,
+      "multi": 305,
+      "paid": 1278,
+      "changeStart": 46,
+      "changeWest": 244,
+      "changeRoute": 264,
+      "changeWinner": 162
+    },
+    "4 v11": {
+      "games": 600,
+      "ok": 496,
+      "ties": 1,
+      "split": 533,
+      "champa": 936,
+      "west": 932,
+      "far": [
+        431,
+        501,
+        11
+      ],
+      "home": 2400,
+      "reported": 2371,
+      "mission": 1818,
+      "relief": 173,
+      "swaps": 1500,
+      "swapGames": 578,
+      "westWin": [
+        729,
+        189
+      ],
+      "nearWin": [
+        1255,
+        307
+      ],
+      "roles": [
+        [
+          414,
+          81
+        ],
+        [
+          390,
+          96
+        ],
+        [
+          394,
+          99.5
+        ],
+        [
+          384,
+          119
+        ],
+        [
+          402,
+          100.5
+        ]
+      ],
+      "seats": [
+        [
+          496,
+          118.5
+        ],
+        [
+          496,
+          134
+        ],
+        [
+          496,
+          118
+        ],
+        [
+          496,
+          125.5
+        ]
+      ],
+      "card": {},
+      "paidGames": 0,
+      "multi": 0,
+      "paid": 0,
+      "changeStart": 0,
+      "changeWest": 0,
+      "changeRoute": 0,
+      "changeWinner": 0
+    },
+    "4 v12": {
+      "games": 600,
+      "ok": 507,
+      "ties": 1,
+      "split": 537,
+      "champa": 1020,
+      "west": 993,
+      "far": [
+        522,
+        471,
+        60
+      ],
+      "home": 2399,
+      "reported": 2352,
+      "mission": 1901,
+      "relief": 189,
+      "swaps": 1390,
+      "swapGames": 567,
+      "westWin": [
+        830,
+        219
+      ],
+      "nearWin": [
+        1198,
+        288
+      ],
+      "roles": [
+        [
+          422,
+          91
+        ],
+        [
+          401,
+          88
+        ],
+        [
+          405,
+          91.5
+        ],
+        [
+          394,
+          123
+        ],
+        [
+          406,
+          113.5
+        ]
+      ],
+      "seats": [
+        [
+          507,
+          113.5
+        ],
+        [
+          507,
+          152
+        ],
+        [
+          507,
+          105
+        ],
+        [
+          507,
+          136.5
+        ]
+      ],
+      "card": {
+        "pilots": {
+          "draws": 122,
+          "signed": 293,
+          "paid": 227,
+          "used": 120
+        },
+        "councils": {
+          "draws": 139,
+          "signed": 33,
+          "paid": 32,
+          "used": 28
+        },
+        "porcelain": {
+          "draws": 115,
+          "signed": 131,
+          "paid": 35,
+          "used": 24
+        },
+        "silk": {
+          "draws": 92,
+          "signed": 130,
+          "paid": 130,
+          "used": 77
+        },
+        "anchorage": {
+          "draws": 179,
+          "signed": 443,
+          "paid": 443,
+          "used": 164
+        },
+        "coast": {
+          "draws": 87,
+          "signed": 12,
+          "paid": 9,
+          "used": 7
+        },
+        "depot": {
+          "draws": 94,
+          "signed": 76,
+          "paid": 76,
+          "used": 62
+        },
+        "bazaar": {
+          "draws": 127,
+          "signed": 92,
+          "paid": 82,
+          "used": 52
+        },
+        "credit": {
+          "draws": 108,
+          "signed": 114,
+          "paid": 51,
+          "used": 37
+        },
+        "passage": {
+          "draws": 102,
+          "signed": 104,
+          "paid": 47,
+          "used": 34
+        },
+        "exchange": {
+          "draws": 84,
+          "signed": 80,
+          "paid": 80,
+          "used": 62
+        },
+        "escort": {
+          "draws": 96,
+          "signed": 6,
+          "paid": 6,
+          "used": 4
+        },
+        "spices": {
+          "draws": 155,
+          "signed": 400,
+          "paid": 106,
+          "used": 76
+        },
+        "fair": {
+          "draws": 113,
+          "signed": 256,
+          "paid": 185,
+          "used": 103
+        },
+        "convoy": {
+          "draws": 95,
+          "signed": 196,
+          "paid": 196,
+          "used": 95
+        },
+        "atlas": {
+          "draws": 92,
+          "signed": 100,
+          "paid": 93,
+          "used": 67
+        }
+      },
+      "paidGames": 576,
+      "multi": 427,
+      "paid": 1798,
+      "changeStart": 94,
+      "changeWest": 353,
+      "changeRoute": 401,
+      "changeWinner": 218
+    },
+    "5 v11": {
+      "games": 600,
+      "ok": 522,
+      "ties": 2,
+      "split": 593,
+      "champa": 1416,
+      "west": 1674,
+      "far": [
+        967,
+        707,
+        33
+      ],
+      "home": 3000,
+      "reported": 2977,
+      "mission": 2389,
+      "relief": 314,
+      "swaps": 1767,
+      "swapGames": 585,
+      "westWin": [
+        1456,
+        292
+      ],
+      "nearWin": [
+        1154,
+        230
+      ],
+      "roles": [
+        [
+          522,
+          112
+        ],
+        [
+          522,
+          100.5
+        ],
+        [
+          522,
+          95
+        ],
+        [
+          522,
+          116.5
+        ],
+        [
+          522,
+          98
+        ]
+      ],
+      "seats": [
+        [
+          522,
+          115
+        ],
+        [
+          522,
+          94.5
+        ],
+        [
+          522,
+          101.5
+        ],
+        [
+          522,
+          110.5
+        ],
+        [
+          522,
+          100.5
+        ]
+      ],
+      "card": {},
+      "paidGames": 0,
+      "multi": 0,
+      "paid": 0,
+      "changeStart": 0,
+      "changeWest": 0,
+      "changeRoute": 0,
+      "changeWinner": 0
+    },
+    "5 v12": {
+      "games": 600,
+      "ok": 516,
+      "ties": 0,
+      "split": 594,
+      "champa": 1415,
+      "west": 1865,
+      "far": [
+        1109,
+        756,
+        126
+      ],
+      "home": 2999,
+      "reported": 2940,
+      "mission": 2440,
+      "relief": 369,
+      "swaps": 1712,
+      "swapGames": 585,
+      "westWin": [
+        1635,
+        328
+      ],
+      "nearWin": [
+        945,
+        188
+      ],
+      "roles": [
+        [
+          516,
+          100
+        ],
+        [
+          516,
+          101
+        ],
+        [
+          516,
+          102
+        ],
+        [
+          516,
+          112
+        ],
+        [
+          516,
+          101
+        ]
+      ],
+      "seats": [
+        [
+          516,
+          112
+        ],
+        [
+          516,
+          91
+        ],
+        [
+          516,
+          94
+        ],
+        [
+          516,
+          105
+        ],
+        [
+          516,
+          114
+        ]
+      ],
+      "card": {
+        "convoy": {
+          "draws": 80,
+          "signed": 198,
+          "paid": 198,
+          "used": 79
+        },
+        "councils": {
+          "draws": 142,
+          "signed": 57,
+          "paid": 57,
+          "used": 38
+        },
+        "escort": {
+          "draws": 105,
+          "signed": 15,
+          "paid": 15,
+          "used": 13
+        },
+        "fair": {
+          "draws": 111,
+          "signed": 296,
+          "paid": 204,
+          "used": 109
+        },
+        "anchorage": {
+          "draws": 141,
+          "signed": 445,
+          "paid": 445,
+          "used": 137
+        },
+        "porcelain": {
+          "draws": 101,
+          "signed": 187,
+          "paid": 41,
+          "used": 31
+        },
+        "credit": {
+          "draws": 95,
+          "signed": 167,
+          "paid": 91,
+          "used": 60
+        },
+        "silk": {
+          "draws": 103,
+          "signed": 184,
+          "paid": 184,
+          "used": 94
+        },
+        "depot": {
+          "draws": 91,
+          "signed": 78,
+          "paid": 78,
+          "used": 61
+        },
+        "bazaar": {
+          "draws": 169,
+          "signed": 189,
+          "paid": 189,
+          "used": 121
+        },
+        "pilots": {
+          "draws": 105,
+          "signed": 255,
+          "paid": 198,
+          "used": 104
+        },
+        "atlas": {
+          "draws": 108,
+          "signed": 160,
+          "paid": 151,
+          "used": 93
+        },
+        "exchange": {
+          "draws": 110,
+          "signed": 113,
+          "paid": 113,
+          "used": 81
+        },
+        "passage": {
+          "draws": 101,
+          "signed": 193,
+          "paid": 66,
+          "used": 41
+        },
+        "spices": {
+          "draws": 148,
+          "signed": 439,
+          "paid": 101,
+          "used": 66
+        },
+        "coast": {
+          "draws": 90,
+          "signed": 22,
+          "paid": 19,
+          "used": 15
+        }
+      },
+      "paidGames": 585,
+      "multi": 466,
+      "paid": 2150,
+      "changeStart": 1,
+      "changeWest": 584,
+      "changeRoute": 537,
+      "changeWinner": 240
+    }
+  },
+  "rotate": {
+    "2 v11": {
+      "games": 800,
+      "ok": 678,
+      "ties": 0,
+      "split": 414,
+      "champa": 618,
+      "west": 501,
+      "far": [
+        201,
+        300,
+        6
+      ],
+      "home": 1600,
+      "reported": 1585,
+      "mission": 1280,
+      "relief": 88,
+      "swaps": 478,
+      "swapGames": 417,
+      "westWin": [
+        420,
+        237
+      ],
+      "nearWin": [
+        936,
+        441
+      ],
+      "roles": [
+        [
+          274,
+          119
+        ],
+        [
+          283,
+          166
+        ],
+        [
+          283,
+          125
+        ],
+        [
+          251,
+          147
+        ],
+        [
+          265,
+          121
+        ]
+      ],
+      "seats": [
+        [
+          678,
+          345
+        ],
+        [
+          678,
+          333
+        ]
+      ],
+      "card": {},
+      "paidGames": 0,
+      "multi": 0,
+      "paid": 0,
+      "changeStart": 0,
+      "changeWest": 0,
+      "changeRoute": 0,
+      "changeWinner": 0
+    },
+    "2 v12": {
+      "games": 800,
+      "ok": 702,
+      "ties": 0,
+      "split": 473,
+      "champa": 607,
+      "west": 521,
+      "far": [
+        225,
+        296,
+        23
+      ],
+      "home": 1598,
+      "reported": 1581,
+      "mission": 1289,
+      "relief": 104,
+      "swaps": 454,
+      "swapGames": 393,
+      "westWin": [
+        458,
+        259
+      ],
+      "nearWin": [
+        946,
+        443
+      ],
+      "roles": [
+        [
+          283,
+          126
+        ],
+        [
+          291,
+          170
+        ],
+        [
+          290,
+          133
+        ],
+        [
+          268,
+          142
+        ],
+        [
+          272,
+          131
+        ]
+      ],
+      "seats": [
+        [
+          702,
+          348
+        ],
+        [
+          702,
+          354
+        ]
+      ],
+      "card": {
+        "pilots": {
+          "draws": 120,
+          "signed": 120,
+          "paid": 94,
+          "used": 89
+        },
+        "spices": {
+          "draws": 186,
+          "signed": 230,
+          "paid": 63,
+          "used": 54
+        },
+        "coast": {
+          "draws": 100,
+          "signed": 6,
+          "paid": 6,
+          "used": 6
+        },
+        "fair": {
+          "draws": 150,
+          "signed": 155,
+          "paid": 107,
+          "used": 97
+        },
+        "councils": {
+          "draws": 202,
+          "signed": 17,
+          "paid": 14,
+          "used": 12
+        },
+        "porcelain": {
+          "draws": 158,
+          "signed": 99,
+          "paid": 28,
+          "used": 28
+        },
+        "anchorage": {
+          "draws": 226,
+          "signed": 274,
+          "paid": 274,
+          "used": 175
+        },
+        "credit": {
+          "draws": 134,
+          "signed": 80,
+          "paid": 19,
+          "used": 19
+        },
+        "depot": {
+          "draws": 148,
+          "signed": 64,
+          "paid": 64,
+          "used": 62
+        },
+        "bazaar": {
+          "draws": 186,
+          "signed": 57,
+          "paid": 29,
+          "used": 25
+        },
+        "escort": {
+          "draws": 120,
+          "signed": 2,
+          "paid": 2,
+          "used": 2
+        },
+        "atlas": {
+          "draws": 138,
+          "signed": 64,
+          "paid": 57,
+          "used": 54
+        },
+        "convoy": {
+          "draws": 150,
+          "signed": 124,
+          "paid": 124,
+          "used": 114
+        },
+        "passage": {
+          "draws": 150,
+          "signed": 59,
+          "paid": 32,
+          "used": 30
+        },
+        "silk": {
+          "draws": 112,
+          "signed": 70,
+          "paid": 70,
+          "used": 56
+        },
+        "exchange": {
+          "draws": 120,
+          "signed": 66,
+          "paid": 66,
+          "used": 56
+        }
+      },
+      "paidGames": 608,
+      "multi": 160,
+      "paid": 1049,
+      "changeStart": 87,
+      "changeWest": 144,
+      "changeRoute": 199,
+      "changeWinner": 130
+    },
+    "3 v11": {
+      "games": 1200,
+      "ok": 1009,
+      "ties": 1,
+      "split": 909,
+      "champa": 1467,
+      "west": 1436,
+      "far": [
+        692,
+        744,
+        27
+      ],
+      "home": 3600,
+      "reported": 3562,
+      "mission": 2795,
+      "relief": 256,
+      "swaps": 1777,
+      "swapGames": 1009,
+      "westWin": [
+        1175,
+        393
+      ],
+      "nearWin": [
+        1852,
+        616
+      ],
+      "roles": [
+        [
+          583,
+          182
+        ],
+        [
+          621,
+          218.5
+        ],
+        [
+          614,
+          160.5
+        ],
+        [
+          589,
+          244
+        ],
+        [
+          620,
+          204
+        ]
+      ],
+      "seats": [
+        [
+          1009,
+          317.5
+        ],
+        [
+          1009,
+          338
+        ],
+        [
+          1009,
+          353.5
+        ]
+      ],
+      "card": {},
+      "paidGames": 0,
+      "multi": 0,
+      "paid": 0,
+      "changeStart": 0,
+      "changeWest": 0,
+      "changeRoute": 0,
+      "changeWinner": 0
+    },
+    "3 v12": {
+      "games": 1200,
+      "ok": 1034,
+      "ties": 0,
+      "split": 959,
+      "champa": 1525,
+      "west": 1587,
+      "far": [
+        805,
+        782,
+        67
+      ],
+      "home": 3597,
+      "reported": 3546,
+      "mission": 2923,
+      "relief": 328,
+      "swaps": 1674,
+      "swapGames": 972,
+      "westWin": [
+        1375,
+        456
+      ],
+      "nearWin": [
+        1727,
+        578
+      ],
+      "roles": [
+        [
+          589,
+          184
+        ],
+        [
+          641,
+          208
+        ],
+        [
+          635,
+          185
+        ],
+        [
+          610,
+          249
+        ],
+        [
+          627,
+          208
+        ]
+      ],
+      "seats": [
+        [
+          1034,
+          328
+        ],
+        [
+          1034,
+          342
+        ],
+        [
+          1034,
+          364
+        ]
+      ],
+      "card": {
+        "convoy": {
+          "draws": 204,
+          "signed": 324,
+          "paid": 324,
+          "used": 189
+        },
+        "councils": {
+          "draws": 279,
+          "signed": 51,
+          "paid": 50,
+          "used": 47
+        },
+        "passage": {
+          "draws": 210,
+          "signed": 142,
+          "paid": 43,
+          "used": 40
+        },
+        "fair": {
+          "draws": 201,
+          "signed": 332,
+          "paid": 242,
+          "used": 176
+        },
+        "bazaar": {
+          "draws": 324,
+          "signed": 144,
+          "paid": 131,
+          "used": 84
+        },
+        "escort": {
+          "draws": 192,
+          "signed": 4,
+          "paid": 4,
+          "used": 4
+        },
+        "spices": {
+          "draws": 324,
+          "signed": 648,
+          "paid": 190,
+          "used": 140
+        },
+        "porcelain": {
+          "draws": 219,
+          "signed": 212,
+          "paid": 38,
+          "used": 35
+        },
+        "exchange": {
+          "draws": 192,
+          "signed": 153,
+          "paid": 153,
+          "used": 120
+        },
+        "pilots": {
+          "draws": 213,
+          "signed": 392,
+          "paid": 320,
+          "used": 206
+        },
+        "credit": {
+          "draws": 222,
+          "signed": 186,
+          "paid": 92,
+          "used": 71
+        },
+        "anchorage": {
+          "draws": 273,
+          "signed": 539,
+          "paid": 539,
+          "used": 247
+        },
+        "silk": {
+          "draws": 207,
+          "signed": 201,
+          "paid": 201,
+          "used": 132
+        },
+        "depot": {
+          "draws": 183,
+          "signed": 102,
+          "paid": 102,
+          "used": 93
+        },
+        "coast": {
+          "draws": 171,
+          "signed": 11,
+          "paid": 11,
+          "used": 10
+        },
+        "atlas": {
+          "draws": 186,
+          "signed": 158,
+          "paid": 146,
+          "used": 118
+        }
+      },
+      "paidGames": 1089,
+      "multi": 635,
+      "paid": 2586,
+      "changeStart": 136,
+      "changeWest": 570,
+      "changeRoute": 627,
+      "changeWinner": 338
+    },
+    "4 v11": {
+      "games": 1600,
+      "ok": 1360,
+      "ties": 6,
+      "split": 1384,
+      "champa": 2400,
+      "west": 2714,
+      "far": [
+        1369,
+        1345,
+        69
+      ],
+      "home": 6400,
+      "reported": 6335,
+      "mission": 4864,
+      "relief": 443,
+      "swaps": 3958,
+      "swapGames": 1534,
+      "westWin": [
+        2187,
+        581
+      ],
+      "nearWin": [
+        3253,
+        779
+      ],
+      "roles": [
+        [
+          1098,
+          304
+        ],
+        [
+          1051,
+          244.5
+        ],
+        [
+          1127,
+          244
+        ],
+        [
+          1045,
+          272
+        ],
+        [
+          1119,
+          295.5
+        ]
+      ],
+      "seats": [
+        [
+          1360,
+          367
+        ],
+        [
+          1360,
+          339.5
+        ],
+        [
+          1360,
+          315
+        ],
+        [
+          1360,
+          338.5
+        ]
+      ],
+      "card": {},
+      "paidGames": 0,
+      "multi": 0,
+      "paid": 0,
+      "changeStart": 0,
+      "changeWest": 0,
+      "changeRoute": 0,
+      "changeWinner": 0
+    },
+    "4 v12": {
+      "games": 1600,
+      "ok": 1377,
+      "ties": 3,
+      "split": 1403,
+      "champa": 2559,
+      "west": 2934,
+      "far": [
+        1654,
+        1280,
+        267
+      ],
+      "home": 6397,
+      "reported": 6259,
+      "mission": 5087,
+      "relief": 573,
+      "swaps": 3768,
+      "swapGames": 1513,
+      "westWin": [
+        2436,
+        665
+      ],
+      "nearWin": [
+        3072,
+        712
+      ],
+      "roles": [
+        [
+          1113,
+          313.5
+        ],
+        [
+          1077,
+          260
+        ],
+        [
+          1134,
+          247
+        ],
+        [
+          1059,
+          262.5
+        ],
+        [
+          1125,
+          294
+        ]
+      ],
+      "seats": [
+        [
+          1377,
+          371.5
+        ],
+        [
+          1377,
+          346
+        ],
+        [
+          1377,
+          335
+        ],
+        [
+          1377,
+          324.5
+        ]
+      ],
+      "card": {
+        "exchange": {
+          "draws": 292,
+          "signed": 292,
+          "paid": 292,
+          "used": 216
+        },
+        "spices": {
+          "draws": 436,
+          "signed": 1193,
+          "paid": 255,
+          "used": 206
+        },
+        "porcelain": {
+          "draws": 244,
+          "signed": 338,
+          "paid": 111,
+          "used": 67
+        },
+        "pilots": {
+          "draws": 272,
+          "signed": 645,
+          "paid": 497,
+          "used": 267
+        },
+        "credit": {
+          "draws": 240,
+          "signed": 267,
+          "paid": 145,
+          "used": 102
+        },
+        "depot": {
+          "draws": 284,
+          "signed": 280,
+          "paid": 280,
+          "used": 204
+        },
+        "bazaar": {
+          "draws": 428,
+          "signed": 292,
+          "paid": 270,
+          "used": 169
+        },
+        "atlas": {
+          "draws": 316,
+          "signed": 336,
+          "paid": 293,
+          "used": 224
+        },
+        "silk": {
+          "draws": 296,
+          "signed": 436,
+          "paid": 436,
+          "used": 280
+        },
+        "anchorage": {
+          "draws": 388,
+          "signed": 1100,
+          "paid": 1100,
+          "used": 365
+        },
+        "escort": {
+          "draws": 288,
+          "signed": 16,
+          "paid": 16,
+          "used": 11
+        },
+        "fair": {
+          "draws": 224,
+          "signed": 566,
+          "paid": 382,
+          "used": 222
+        },
+        "passage": {
+          "draws": 232,
+          "signed": 217,
+          "paid": 90,
+          "used": 69
+        },
+        "councils": {
+          "draws": 348,
+          "signed": 101,
+          "paid": 100,
+          "used": 68
+        },
+        "convoy": {
+          "draws": 232,
+          "signed": 488,
+          "paid": 488,
+          "used": 232
+        },
+        "coast": {
+          "draws": 280,
+          "signed": 48,
+          "paid": 33,
+          "used": 31
+        }
+      },
+      "paidGames": 1548,
+      "multi": 1133,
+      "paid": 4788,
+      "changeStart": 187,
+      "changeWest": 1015,
+      "changeRoute": 1119,
+      "changeWinner": 574
+    },
+    "5 v11": {
+      "games": 2000,
+      "ok": 1737,
+      "ties": 6,
+      "split": 1995,
+      "champa": 4755,
+      "west": 5622,
+      "far": [
+        3198,
+        2424,
+        104
+      ],
+      "home": 10000,
+      "reported": 9810,
+      "mission": 7924,
+      "relief": 1088,
+      "swaps": 5878,
+      "swapGames": 1963,
+      "westWin": [
+        4964,
+        970
+      ],
+      "nearWin": [
+        3721,
+        767
+      ],
+      "roles": [
+        [
+          1737,
+          339
+        ],
+        [
+          1737,
+          340
+        ],
+        [
+          1737,
+          320.5
+        ],
+        [
+          1737,
+          354
+        ],
+        [
+          1737,
+          383.5
+        ]
+      ],
+      "seats": [
+        [
+          1737,
+          377.5
+        ],
+        [
+          1737,
+          362
+        ],
+        [
+          1737,
+          329.5
+        ],
+        [
+          1737,
+          319
+        ],
+        [
+          1737,
+          349
+        ]
+      ],
+      "card": {},
+      "paidGames": 0,
+      "multi": 0,
+      "paid": 0,
+      "changeStart": 0,
+      "changeWest": 0,
+      "changeRoute": 0,
+      "changeWinner": 0
+    },
+    "5 v12": {
+      "games": 2000,
+      "ok": 1749,
+      "ties": 14,
+      "split": 1995,
+      "champa": 4755,
+      "west": 6296,
+      "far": [
+        3699,
+        2597,
+        472
+      ],
+      "home": 10000,
+      "reported": 9722,
+      "mission": 7998,
+      "relief": 1341,
+      "swaps": 5828,
+      "swapGames": 1958,
+      "westWin": [
+        5577,
+        1119
+      ],
+      "nearWin": [
+        3168,
+        630
+      ],
+      "roles": [
+        [
+          1749,
+          347
+        ],
+        [
+          1749,
+          322
+        ],
+        [
+          1749,
+          360
+        ],
+        [
+          1749,
+          362
+        ],
+        [
+          1749,
+          358
+        ]
+      ],
+      "seats": [
+        [
+          1749,
+          362
+        ],
+        [
+          1749,
+          342
+        ],
+        [
+          1749,
+          348
+        ],
+        [
+          1749,
+          335.5
+        ],
+        [
+          1749,
+          361.5
+        ]
+      ],
+      "card": {
+        "fair": {
+          "draws": 290,
+          "signed": 720,
+          "paid": 485,
+          "used": 275
+        },
+        "anchorage": {
+          "draws": 475,
+          "signed": 1482,
+          "paid": 1482,
+          "used": 461
+        },
+        "porcelain": {
+          "draws": 390,
+          "signed": 722,
+          "paid": 208,
+          "used": 125
+        },
+        "exchange": {
+          "draws": 340,
+          "signed": 330,
+          "paid": 330,
+          "used": 250
+        },
+        "spices": {
+          "draws": 535,
+          "signed": 1735,
+          "paid": 414,
+          "used": 270
+        },
+        "atlas": {
+          "draws": 270,
+          "signed": 464,
+          "paid": 430,
+          "used": 246
+        },
+        "pilots": {
+          "draws": 335,
+          "signed": 885,
+          "paid": 630,
+          "used": 330
+        },
+        "bazaar": {
+          "draws": 465,
+          "signed": 503,
+          "paid": 503,
+          "used": 322
+        },
+        "passage": {
+          "draws": 295,
+          "signed": 479,
+          "paid": 183,
+          "used": 110
+        },
+        "depot": {
+          "draws": 340,
+          "signed": 285,
+          "paid": 285,
+          "used": 235
+        },
+        "escort": {
+          "draws": 345,
+          "signed": 33,
+          "paid": 33,
+          "used": 28
+        },
+        "councils": {
+          "draws": 525,
+          "signed": 327,
+          "paid": 314,
+          "used": 205
+        },
+        "credit": {
+          "draws": 335,
+          "signed": 642,
+          "paid": 329,
+          "used": 227
+        },
+        "silk": {
+          "draws": 335,
+          "signed": 550,
+          "paid": 550,
+          "used": 290
+        },
+        "coast": {
+          "draws": 365,
+          "signed": 76,
+          "paid": 70,
+          "used": 54
+        },
+        "convoy": {
+          "draws": 360,
+          "signed": 885,
+          "paid": 885,
+          "used": 360
+        }
+      },
+      "paidGames": 1947,
+      "multi": 1530,
+      "paid": 7131,
+      "changeStart": 0,
+      "changeWest": 1914,
+      "changeRoute": 1733,
+      "changeWinner": 843
+    }
+  }
+}
