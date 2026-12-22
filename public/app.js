@@ -1,10 +1,10 @@
 import { currentDispatch, hasDispatches } from './dispatches.js';
-import { computerAction, decisionSeat, tradeIdeas } from './opponent.js';
+import { CHAMPA_HINT, computerAction, decisionSeat, shouldCoverChampa, tradeIdeas } from './opponent.js';
 import { lesson, bulletins, edictProgress, edictTask } from './bulletins.js';
 import { requestRoom as api } from './room-api.js';
 import { campaign, fixedOrder, DEMAND_BONUS, hasChampaRoute, INVITATION_REGIONS, INVITATION_ROUNDS, invitationPorts, invitationValue, LETTER_REWARD, MISSIONS, MISSION_GUIDES, STAGES, stageOf, missionDone, MISSION_POINTS, relation } from './campaign.js';
 import { EXCHANGE_REPLIES, exchangeCost } from './exchange.js';
-import { LEADERS, roleRules, roleTip, council, signed, allies, requirement, award, returnsGold } from './leaders.js';
+import { LEADERS, roleRules, roleTip, council, signed, allies, requirement, award, giftBonus, returnsGold } from './leaders.js';
 import {
   canHost, chapter, chronicles, envoyPort, farOrder, squall, GOODS, PORTS, DEPARTURE_PORT, hasDeparture, hasReturned, homePort, ROLES, currentEvent, active, applyAction, cargoCount, createGame, CURRENT_VERSION, receiptGoal,
   buildCount, factoryActive, describe, neighbors, objectives, returnPlan, score, scoreParts, soleTreaties, wind
@@ -301,8 +301,9 @@ function actingDock(game) {
   const showSailings=departing && chooseRoute && !player.missionChoices && !portOpen && interactive && !fullChart;
   const sailings=showSailings ? neighbors(player.port,game).map(id=>{
     const route = describe(game,{type:'sail', port:id});
+    const purpose = id === 'melaka' ? '建厂' : teaching && shouldCoverChampa(game) ? '建议缔约' : '通商';
     return `<button class="hud-button" type="button" data-depart="${id}" ${route.enabled ? '' : 'disabled'}>
-      ${renderAsset(id)}<span>${PORTS[id].name} · ${id==='champa'?'通商':'建厂'}<small>${route.enabled?route.detail:route.reason}</small></span>
+      ${renderAsset(id)}<span>${PORTS[id].name} · ${purpose}<small>${route.enabled?route.detail:route.reason}</small></span>
     </button>`;
   }).join('') : '';
   return `${sailings ? '<nav class="first-legs" aria-label="刘家港首航">'+sailings+'</nav>' : ''}<div class="acting-dock">
@@ -589,7 +590,7 @@ function directory(game) {
       return `<article>${renderAsset('leader-' + id)}<div>
         <small>${port.name} · ${l.title}${ports.has(id) ? ' · 已通使 ✓' : relation(game,id).pending ? ' · 本轮新约' : ''}</small>
         <strong>${l.name}</strong>
-        <span>献${GOODS[port.gift]} +${award(id,port.fame)}　${l.offer} +${award(id,port.fame,true)}</span>
+        <span>献${GOODS[port.gift]} +${award(id,port.fame,false,game)}　${l.offer} +${award(id,port.fame,true,game)}</span>
         <span>${requirement(game,l)}${returnsGold(id) ? " · 缔约赠 1 金币" : ""}</span></div></article>`;
     }).join('')}</div>
     <p class="muted">人物据《明史》卷三二四至三二六等资料选取。部分以王号代称。造型、会面与条件为游戏创作。</p>`;
@@ -667,7 +668,8 @@ function portPreview(game, travel, interactive) {
         <span class="action-cost" aria-hidden="true">${icon('arrow')}</span></button>`;
     }).join('');
     const royal = currentDispatch(game);
-    const startHint = hasChampaRoute(game) ? '可先到占城通商，或直达马六甲建官厂。' : '首航前往马六甲。第 8 轮结束前须返回刘家港。';
+    const startHint = teaching && shouldCoverChampa(game) ? CHAMPA_HINT :
+      hasChampaRoute(game) ? '可先到占城通商，或直达马六甲建官厂。' : '首航前往马六甲。第 8 轮结束前须返回刘家港。';
     const report = player.returned && game.round >= 6 && !player.reported && !game.result;
     return `<div class="port-origin">${renderAsset('junk-' + player.role)}
       <div><strong>${player.returned ? '已返航 · ' + (player.reported ? '已复命' : '待复命') : '大明 · 太仓'}</strong>
@@ -1029,7 +1031,7 @@ function ruleBook(game) {
       ${workshop ? guide('build','船匠 · 外港修船','建过官厂后，每局一次，在自己的回合打开「船务」。同港补给仅 0 或 1 的船可获 2 补给。若援修他船，船匠另得 1 声望。修船不花行动点，官厂照常计分。') : ''}
       ${newer ? guide('buy','同港交换',workshop ? '海外同港，每回合可提议一次。双方实际互换物资免费，单向赠送或只谈承诺成交花 1 点。金币、补给和货物按净转移计算。拒绝或撤回不耗点，不能再报。' + (beginner ? '' : '标准局可附外交承诺，公开记录，自行履行。') : beginner ? '在海外同港，每回合可提议交换一次金币、补给和货物。成交仅发起方花 1 点。' : '每回合可向同港船队提议一次，交换商品、补给、金币或外交承诺。对方同意后，发起方花 1 行动点。承诺公开记录，由船长自行履行。') : ''}`],
     ...(v3 ? [['port',newer ? '出使与邀约' : '列国通使',`
-      ${guide('leader-melaka','献礼或免礼缔约','在「出使」中交一件礼品，或满足首领条件免礼。两种方式都花 1 点，得同一枚印章。免礼少得 1 声望。亚丁、忽鲁谟斯另赠 1 金币。')}
+      ${guide('leader-melaka','献礼或免礼缔约',`在「出使」中交一件礼品，或满足首领条件免礼。两种方式都花 1 点，得同一枚印章。${game ? '献礼比免礼多 ' + (1 + giftBonus(game)) + ' 基础声望。' : '献礼比免礼多 2 基础声望，新手局多 1。'}亚丁、忽鲁谟斯另赠 1 金币。`)}
       ${guide('calicut','哪些港口计入使命','外港指马六甲以外的七个海外港口。「全队」条件可借用队友成果，「本船」条件须亲自完成。每港可接待多支船队，共同目标只计一次。古里、忽鲁谟斯、亚丁、木骨都束中至少缔约一港。')}
       ${newer ? guide('leader-mogadishu','第 1、3、5 轮揭示邀约',fixed ? '每期三港。每港首次有人应邀的那一轮，所有缔约船都加 3 声望（木骨都束加 4），探索过该港即可免礼。轮末收起已应邀的牌，其他留至换期或终局。' : '每次公开三港。各港本阶段首位缔约者额外获得 3 声望，木骨都束为 4。邀约尚未领取时，探索过该港即可免礼。最后一期持续至终局。') +
         guide('diplomacy','友港与声望',fixed ? '轮初已有的友港可补给 +1、满足全队免礼条件。本轮新约立即计入诏令和共同使命，下轮才成为友港。本船条件立即生效。同轮同港不扣分，每船从第四次缔约起基础声望减 1，最低 0。' : '首次缔约后成为友港，补给加 1。同轮同港再次接待其他船队，缔约声望减 1。每船从第四次缔约起再减 1，基础声望最低为 0。') : ''}
@@ -1531,7 +1533,7 @@ function modalHTML(kind, tab, code) {
       ${gameNow()?.court ? `<li><button type="button" class="utility" data-modal="court">${icon('seal')}永乐帝诏令</button></li>` : ''}
       <li><button type="button" class="utility" data-modal="lobby">${icon('players')}联机大厅</button></li>
       <li><a class="utility" href="/">${icon("anchor")}返回首页</a></li>
-      <li><a class="utility" href="/yongle-treasure-fleet-print-kit.pdf" target="_blank" rel="noopener">${icon('crate')}打印实物版</a></li>
+      <li><a class="utility" href="/print" target="_blank" rel="noopener">${icon('crate')}打印实物版</a></li>
       <li><a class="utility" href="/board-preview" target="_blank" rel="noopener">${icon('port')}九港拼板预览</a></li>
       ${view !== 'online' ? `<li class="reset-entry"><button type="button" class="utility" data-modal="reset">${icon('reset')}重新开始</button></li>` : ''}
     </ul>`;

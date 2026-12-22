@@ -90,7 +90,7 @@ test('联机身份、版本冲突、房间持久化和新一局', async (t) => {
   })));
   assert.deepEqual(concurrent.map((response) => response.status).sort(), [200, 409]);
   const synced = await api('state', { code, token: guests[0].token });
-  assert.equal(synced.game.version, 12);
+  assert.equal(synced.game.version, 13);
   assert.equal(synced.game.dispatchId,snapshot.game.dispatchId);
   assert.ok(synced.game.dispatchId);
   assert.ok(!Object.hasOwn(synced.game,'dispatchSchedule'));
@@ -110,6 +110,7 @@ test('联机身份、版本冲突、房间持久化和新一局', async (t) => {
   await api('action', { ...hostRoom, body: { revision: snapshot.revision, action: { type: 'diplomacy' } } });
   snapshot = await api('state', { code, token: guests[0].token });
   assert.deepEqual(snapshot.game.players[0].diplomacy, ['melaka']);
+  assert.equal(snapshot.game.players[0].fame, 3);
   assert.equal(snapshot.game.players[0].cargo.silk, 1);
   assert.equal(snapshot.game.turn, 1);
   assert.equal(snapshot.game.ap, 3);

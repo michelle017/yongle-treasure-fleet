@@ -56,7 +56,7 @@ export function currentEvent(game) {
   } : event;
 }
 
-export const CURRENT_VERSION = 12;
+export const CURRENT_VERSION = 13;
 export const chronicles = game => game?.version >= 11 && game.mode === 'standard';
 export const farOrder = game => chronicles(game) && game.round >= 5 ? game.demand?.[1] : null;
 export const envoyPort = game => chronicles(game) && game.round >= 5 ? game.invited[2] : null;
@@ -337,7 +337,7 @@ export function describe(game, action) {
       if (host && !canHost(game,player.port)) return allowed('迎使同行','','仅应最后一期西部常规邀约时可迎使');
       if (host && player.supplies < 2) return allowed('迎使同行','','迎使需 2 补给');
       const leader = LEADERS[player.port];
-      const base = council(game) ? award(player.port, port.fame, pact) : port.fame;
+      const base = council(game) ? award(player.port, port.fame, pact, game) : port.fame;
       const interpreter = player.role === 2 && (!council(game) || player.diplomacy.length === 0);
       const mood = relation(game, player.port);
       const invitation = mood.invited ? invitationValue(player.port, game) : 0;
