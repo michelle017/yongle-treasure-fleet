@@ -3,11 +3,11 @@
 import {active, applyAction, createGame, CURRENT_VERSION, ROLES} from '../public/game.js';
 import {computerAction, decisionSeat} from '../public/opponent.js';
 
-// node scripts/review-seats.js [seed] [8|9|10] [--rotate-only] [--v8-policy]
+// node scripts/review-seats.js [seed] [8|9|10|11|12] [--rotate-only] [--v8-policy]
 // Control: keep V8 decisions and letter choices but settle under the requested rules.
 const oldPolicy = process.argv.includes('--v8-policy');
 const version = Number(process.argv[3] ?? CURRENT_VERSION);
-if (![8,9,10].includes(version)) throw new Error('请选择第八至十版');
+if (![8,9,10,11,12].includes(version)) throw new Error('请选择第八至十二版');
 const rotateOnly = process.argv.includes('--rotate-only');
 let seed = Number(process.argv[2] ?? 1);
 if (!Number.isSafeInteger(seed)) throw new Error('随机种子须为整数');

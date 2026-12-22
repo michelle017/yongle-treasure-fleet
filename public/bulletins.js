@@ -1,4 +1,5 @@
 // Compare confirmed snapshots, never UI renders. Each item links to its live detail panel.
+import { currentDispatch } from './dispatches.js';
 import { chapter, farOrder, active, GOODS, currentEvent, describe, factoryActive, hasReturned, homePort, objectives, PORTS, wind } from './game.js';
 import { campaign, LETTER_REWARD, missionDone, relation } from './campaign.js';
 import { EDICTS, progress, TRIBUTES } from './court.js';
@@ -127,7 +128,10 @@ export function bulletins(before, game, viewerId = null) {
     const changed = !before || game.invited.some((id,i) => before.invited[i] !== id);
     if (changed && open.length) {
       const story = game.round === 5 && chapter(game);
-      if (story) add('invitations',story.art,story.name,names(open) + '发出邀约。' + story.text,70);
+      const card = currentDispatch(game);
+      if (card) add('invitations','leader-'+card.signer,PORTS[card.port].name+'国书 · '+card.title,
+        '应邀时'+card.text+(story ? '可照常迎使。' : ''),before ? 70 : 60);
+      else if (story) add('invitations',story.art,story.name,names(open) + '发出邀约。' + story.text,70);
       else add('invitations','diplomacy',before ? '列国发来新邀约' : '本期列国邀约',names(open) + '。应邀可获额外声望。',60);
     }
     if (game.letterInvitation && before?.letterInvitation !== game.letterInvitation) {

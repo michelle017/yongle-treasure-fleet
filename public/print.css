@@ -291,3 +291,16 @@ header p span { font:700 14pt var(--song); color:var(--ink); }
 .strategy-letters span { display:block; font:700 11pt/1.85 var(--song); }
 .strategy-sheet strong { color:var(--red); font-size:11.5pt; }
 .strategy-sheet footer { display:flex; align-items:center; gap:5mm; height:14mm; font-size:10pt; padding-left:3mm; }
+
+/* The ribbon identifies the invitation being replaced, including joint letters. */
+.royal-card.area-1 { --edge:#354460; --face:var(--wood); }
+.royal-card.area-2 { --edge:#713420; --face:var(--lacquer); }
+.royal-card .medal { overflow:hidden; }
+.royal-card .card-top { z-index:2; font:700 10pt var(--song); letter-spacing:.06em; }
+.royal-card .medal img:first-of-type { position:absolute; width:39mm; height:26mm; left:-2mm; bottom:4mm; }
+.royal-card .medal img:last-child { position:absolute; width:35mm; height:27.5mm; right:-1mm; bottom:4mm; }
+.royal-card .card-text { grid-template-rows:5mm 11mm 7mm 8mm; padding:5.5mm 1.5mm 1mm; align-items:center; }
+.royal-card .card-text small { font-size:8.5pt; color:var(--edge); }
+.royal-card .card-text p:first-of-type { font:9.4pt/1.35 var(--song); color:#664421; max-width:50mm; }
+.royal-card .card-text p:last-child { font-size:9pt; line-height:1.32; font-weight:600; }
+.royal-card .card-text strong { display:block; width:100%; font-size:10pt; border-block:.2mm solid #cdab74; line-height:1.55; }

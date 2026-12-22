@@ -1,5 +1,5 @@
 // One sample deals the same 800 games as review-seats.js. Pass extra seeds to pool samples.
-import { active, applyAction, createGame, CURRENT_VERSION } from '../public/game.js';
+import { active, applyAction, createGame } from '../public/game.js';
 import { computerAction, decisionSeat } from '../public/opponent.js';
 import { strict as assert } from 'node:assert';
 
@@ -13,7 +13,7 @@ for (let seed of seeds) {
     const members = Array.from({length:n},(_,id)=>({id:String(id),name:'船'+id}));
     for (let i=0;i<100;i++) {
       const initial = createGame(members,random,9,mode);
-      for (const version of [9,CURRENT_VERSION]) {
+      for (const version of [9,10]) {
         const row = rows[mode+' '+n+' v'+version] ??= {
           games:0,ok:0,ties:0,offers:0,accepted:0,tradeGames:0,supply:0,goods:0,
           smiths:0,self:0,aid:0,home:0,roles:Array.from({length:5},()=>[0,0])

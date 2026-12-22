@@ -1,3 +1,4 @@
+import { currentDispatch } from './dispatches.js';
 import { canHost, chronicles, envoyPort, farOrder, squall, active, cargoCount, describe, receiptGoal, neighbors, PORTS, returnPlan, DEPARTURE_PORT } from './game.js';
 import { EDICTS, TRIBUTES } from './court.js';
 import { MISSION_GUIDES, missionDone, relation } from './campaign.js';
@@ -38,6 +39,9 @@ export function tradeIdeas(game) {
   const plan = returnPlan(game,p);
   const shortage = game.round >= 5 ? plan.supplies - p.supplies : 1 - p.supplies;
   const market = PORTS[p.port];
+  const card = currentDispatch(game);
+  const seekGift = card?.port === p.port && card.condition === 'gift' && !p.diplomacy.includes(p.port)
+    && (!p.cargo[market.gift] || describe(game,{type:'diplomacy'}).lastTribute);
   const canSell = Object.keys(p.cargo).some(g=>g !== market.good && !describe(game,{type:'sell',good:g}).lastTribute);
   const needSale = p.port !== 'melaka' && !p.markets.includes(p.port) && !canSell && plan.spare > 0;
   for (const other of game.players) {
@@ -51,6 +55,11 @@ export function tradeIdeas(game) {
       offer(1,{supplies:Math.min(available,shortage)},'补足航程');
     }
     if (cargoCount(p) >= 4 || plan.spare < 1) continue;
+    // Buy only a spare gift. Neither side should give up its last tribute.
+    if (seekGift && other.cargo[market.gift] &&
+        (!TRIBUTES.includes(market.gift) || TRIBUTES.some(g=>other.cargo[g] > Number(g===market.gift)))) {
+      offer(TRIBUTES.includes(market.gift) ? 4 : 3,{good:market.gift,amount:1},'备国书礼品');
+    }
     const goods = Object.keys(other.cargo).filter(id=>id!==market.good && !TRIBUTES.includes(id));
     const good = goods.includes(market.gift) ? market.gift : goods[0];
     if (!good || p.cargo[good]) continue;
@@ -92,6 +101,7 @@ export function computerAction(game) {
       - Number(game.version >= 9 && id === 'pilots' && relation(game,'champa').invited);
     return {type:'choose-mission',mission:[...p.missionChoices].sort((a,b) => rank(a)-rank(b))[0]};
   }
+  const card = currentDispatch(game);
   const at = p.port;
   const mission = p.mission;
   const merchant = ['market','emporium','provision'].includes(mission);
@@ -106,7 +116,12 @@ export function computerAction(game) {
     const opportunity = relation(game,'champa').invited &&
       (coastalSurvey || ['embassy','emporium'].includes(mission) || (p.role === 2 && mission === 'market'));
     const coverStrait = count === 5 && (coastalSurvey || mission === 'emporium');
-    const coastal = (required || opportunity || coverStrait) && can('sail','champa');
+    const moving = game.players.filter(ship=>ship.port !== DEPARTURE_PORT);
+    const dispatchStop = count < 5 && card?.port === 'champa' &&
+      (!moving.length || moving.some(ship=>ship.port === 'melaka')) &&
+      (card.condition === 'sold' && mission === 'market' || card.condition === 'charted' && mission === 'atlas');
+    const coverFactory = card?.port === 'champa' && moving.length === count-1 && moving.every(ship=>ship.port === 'champa');
+    const coastal = (required || !coverFactory && (opportunity || coverStrait || dispatchStop)) && can('sail','champa');
     return coastal || can('sail','melaka') || end;
   }
 
@@ -132,6 +147,33 @@ export function computerAction(game) {
   // Use the alliances confirmed at round start for every seat.
   const signedPorts = allies(game);
 
+  // Read only the current public letter. A side trip must still leave time
+  // for a return and a report. Keep the last tribute and existing mission.
+  if (card?.port === 'mogadishu' && at === 'mogadishu' && !p.diplomacy.includes(at) && !p.relief) {
+    if (!pact && explore && plan.spare >= 2) return explore;
+    if (pact && plan.spare >= 1 && p.supplies+4 >= plan.supplies) return pact;
+  }
+  if (card && spare > 0 && at === card.port && !p.diplomacy.includes(at)) {
+    if (card.condition === 'gift' && !gift && p.gold >= 5 && hasGift) {
+      const request = tradeIdeas(game).find(m=>m.action.take.good===PORTS[at].gift);
+      if (request) return request.action;
+    }
+    const paid = moves.find(m=>m.prize && !m.lastTribute && !m.action.variant);
+    if (card.condition === 'sold' && !p.markets.includes(at) && sell && game.ap >= 2 &&
+        !(at === 'champa' && mission === 'pilots')) return sell;
+    if (card.condition === 'charted' && at !== 'ceylon' && explore && spare >= 2 && !(at === 'champa' && mission === 'straits')) return explore;
+    const wantFood = p.supplies <= 5 && !merchant && (at !== 'sumatra' || !p.diplomacy.includes('melaka'));
+    if (paid && (card.condition === 'sold' || card.condition === 'gift' && (card.prize === 'gold' || wantFood))) return paid.action;
+    if (at === 'calicut' && paid && !['redsea','gulf'].includes(mission)) return paid.action;
+    if (at === 'mogadishu' && !pact && explore && plan.spare >= 2) return explore;
+  }
+  if (card?.port === 'ceylon' && at === 'sumatra' && card.condition === 'gift' &&
+      p.cargo.spice === 1 && buy && p.gold >= 4 && !merchant && p.supplies <= 5 && !visited('ceylon') && game.round === 3) return buy;
+  if (card?.port === 'calicut' && at === 'ceylon' && game.round === 4 && game.ap === 2 &&
+      signedPorts.size >= 3 && p.markets.length >= 2 && (card.condition === 'markets' || p.supplies < 4) &&
+      !visited('calicut') && !['pilots','atlas','survey','india'].includes(mission) &&
+      can('sail','calicut')) return can('sail','calicut');
+
   if (game.version >= 10) {
     const repairs = moves.filter(m=>m.action.type === 'repair');
     const self = repairs.find(m=>m.action.to === p.id);
@@ -155,6 +197,17 @@ export function computerAction(game) {
     const short = receipts < receiptGoal(game);
     if (short && spare > 0 && sell && !p.markets.includes(at) && at !== 'melaka' &&
         (!p.markets.length || (merchant && !invited))) return sell;
+    // Reach the East African invitation via Adan only with a tribute,
+    // a relief option and enough actions for the detour.
+    if (card?.port === 'mogadishu' && game.round === 5 && !visited('mogadishu') &&
+        !['gulf','india','passage'].includes(mission) && hasGift && !p.relief) {
+      const covered = !short || (p.markets.length && mission !== 'redsea');
+      const canSkip = game.ap === 3 && merchant;
+      if (at === 'calicut' && covered && !visited('adan') && plan.spare >= 6 && p.supplies >= 4 &&
+          (signedPorts.has(at) || p.diplomacy.includes(at) || canSkip)) return sail('adan');
+      if (at === 'adan' && covered && mission !== 'redsea' && plan.spare >= 4 &&
+          (card.condition === 'charted' || p.diplomacy.includes('adan'))) return sail('mogadishu');
+    }
     // Five captains need six ports. A fleet carrying a western letter
     // should leave Calicut to a nearer ship while a sixth port is missing.
     const distantLetter = ['gulf','redsea','passage','survey'].includes(mission);
@@ -177,6 +230,12 @@ export function computerAction(game) {
         signedPorts.has('calicut') && signedPorts.size >= portGoal(count) && (!invited || !pact) &&
         !short &&
         (!EDICTS[game.court.current].map || p.discoveries.filter(id=>id!=='melaka').length>=2)) return home();
+    // Count both legs of the Adan detour. A confirmed alliance lets the
+    // captain skip exploration in Mogadishu. Otherwise keep a point to chart it.
+    if (card?.port === 'mogadishu' && at === 'adan' && !visited('mogadishu') &&
+        !['gulf','passage'].includes(mission) && (mission !== 'redsea' || p.diplomacy.includes(at)) &&
+        plan.spare >= (signedPorts.has('adan') ? 4 : 5) && (p.supplies >= 2 || (!short && !p.relief && hasGift)) &&
+        (card.condition === 'charted' || p.diplomacy.includes(at) || signedPorts.has(at))) return sail('mogadishu');
     if (at === 'adan' && west === 'mogadishu' && !visited(west) && spare >= 4 &&
         relation(game,west).invited && p.diplomacy.includes(at)) return sail(west);
     if (at === 'calicut' && (!short || p.markets.length) && !['gulf','redsea','passage'].includes(mission) &&

@@ -1,3 +1,4 @@
+import { currentDispatch, hasDispatches } from './dispatches.js';
 import { computerAction, decisionSeat, tradeIdeas } from './opponent.js';
 import { lesson, bulletins, edictProgress, edictTask } from './bulletins.js';
 import { requestRoom as api } from './room-api.js';
@@ -10,13 +11,12 @@ import {
 } from './game.js';
 import { EDICTS, HISTORY, SCENARIO, TRIBUTES, VOYAGES, foreignCharts, progress, sealCount } from './court.js';
 import { paintIcons } from './art.js';
-import { flatPoint, mooring, paintFlatRoutes, sailColors, sites } from './sea-chart.js';
-import { createTable, mountMiniature } from './table.js';
+import { flatPoint, mooring, paintFlatRoutes, sailColors, sites } from './chart-layout.js';
 
 const screen = document.querySelector('#screen');
 const portraitChart = matchMedia('(max-aspect-ratio: 7/8)');
 portraitChart.addEventListener('change', () => {
-  if (table===null && gameNow()) render();
+  if (!table && gameNow()) render();
 });
 const modal = document.querySelector('#modal');
 const modalContent = document.querySelector('#modal-content');
@@ -65,6 +65,9 @@ let saleSlot = 0;
 let shownResult;
 let renderLocations = {};
 let table;
+let tableModule;
+let tableLoading = false;
+const loadTable = () => tableModule ??= import('./table.js');
 let topDown = false;
 let inspectedPlayer = '';
 let portOpen = false;
@@ -235,7 +238,7 @@ function saleGood(player) {
 function flatBerth(game, member, portrait) {
   const sharing = game.players.filter(other => other.port === member.port);
   const seat = sharing.indexOf(member);
-  if (member.port === 'champa') {
+  if (member.port === 'champa' || member.port === DEPARTURE_PORT) {
     const spot = flatPoint(mooring(member.port,seat,sharing.length),portrait);
     return {...spot,offset:0,compact:sharing.length>1};
   }
@@ -247,12 +250,13 @@ function chartPanel(game) {
   const good = portOpen && portTab === 'market' && selected === player.port && player.port !== DEPARTURE_PORT && saleGood(player);
   const portrait = portraitChart.matches;
   const options = neighbors(player.port, game);
+  const royalPort = currentDispatch(game)?.port;
   const markers = Object.entries(PORTS).filter(([id]) => id !== DEPARTURE_PORT || hasDeparture(game)).map(([id, port]) =>
     `<button type="button" class="port-marker ${selected === id && portOpen ? 'selected' : ''} ${player.port === id ? 'current' : ''} ${relation(game,id).invited ? 'invited' : ''}"
       ${good && port.gift === good ? `aria-label="${port.name}，优先收购${GOODS[good]}，基价${port.sell}金币${relation(game,id).invited ? '，有邀约' : ''}"` : ''}
       data-port="${id}" style="left:${flatPoint(sites[id].town,portrait).x}%;top:${flatPoint(sites[id].town,portrait).y}%" aria-expanded="${selected === id && portOpen}"
       aria-controls="port-sheet" title="${port.name}${relation(game,id).invited ? " · 有邀约" : ""}${options.includes(id) ? ' · 相邻港口' : ''}">
-      ${good && port.gift === good ? piece(good) : ''}<span>${port.name}</span>${relation(game,id).invited ? '<b aria-hidden="true">邀约</b>' : ''}</button>`).join('');
+      ${good && port.gift === good ? piece(good) : ''}<span>${port.name}</span>${id === royalPort ? '<b class="royal">国书</b>' : relation(game,id).invited ? '<b aria-hidden="true">邀约</b>' : ''}</button>`).join('');
   const ships = game.players.map((member) => {
     const port = flatBerth(game,member,portrait);
     const previous = renderLocations[member.id];
@@ -261,7 +265,7 @@ function chartPanel(game) {
       ${previous ? `data-dx="${previous.x - port.x}" data-dy="${previous.y - port.y}"` : ''}>`;
   }).join('');
   return `<div class="chart" id="chart" aria-label="西洋航海图">
-    <img id="map-art" class="map-layer" src="/assets/sea-chart.webp" alt="">
+    <img id="map-art" class="map-layer" src="/assets/sea-chart-cover.webp" alt="">
     <canvas id="map-routes" class="map-layer" width="1774" height="887" aria-hidden="true"></canvas>
     ${ships}${markers}<p class="motion-caption" role="status"></p>
   </div>`;
@@ -294,7 +298,14 @@ function actingDock(game) {
   const pointsLabel = showsPreviousRound
     ? `第 ${game.round} 轮新发 ${game.ap} 个行动点，第 ${lastSpend.round} 轮已用完 3 点`
     : `第 ${game.round} 轮，剩余 ${game.ap} 行动点`;
-  return `<div class="acting-dock">
+  const showSailings=departing && chooseRoute && !player.missionChoices && !portOpen && interactive && !fullChart;
+  const sailings=showSailings ? neighbors(player.port,game).map(id=>{
+    const route = describe(game,{type:'sail', port:id});
+    return `<button class="hud-button" type="button" data-depart="${id}" ${route.enabled ? '' : 'disabled'}>
+      ${renderAsset(id)}<span>${PORTS[id].name} · ${id==='champa'?'通商':'建厂'}<small>${route.enabled?route.detail:route.reason}</small></span>
+    </button>`;
+  }).join('') : '';
+  return `${sailings ? '<nav class="first-legs" aria-label="刘家港首航">'+sailings+'</nav>' : ''}<div class="acting-dock">
     <button class="crew-toggle hud-button" type="button" data-player="${escape(player.id)}" aria-label="查看${escape(player.name)}">
       ${renderAsset('role-' + player.role)}<span><small>${label}</small><strong>${escape(player.name)}</strong></span>
       <span class="dock-resources">
@@ -308,7 +319,7 @@ function actingDock(game) {
       ${game.offer && (view === 'local' || myShip(game).id === game.offer.to) ? `<button type="button" class="utility primary end-turn" data-modal="trade">答复报价</button>` :
         bot ? `<button type="button" class="utility primary end-turn" data-fast>快进至我的回合</button>` :
         choosing ? `<button class="utility primary end-turn" type="button" data-modal="mission">${icon('letter')}选密函</button>` :
-        departing ? `<button class="utility primary end-turn" type="button" data-depart="${chooseRoute ? '' : 'melaka'}"${interactive ? '' : ' disabled'}>${icon('sail')}<span>${chooseRoute ? '选择首航 <small>占城 / 马六甲</small>' : `<span class="origin-name">从刘家港</span>启航<small>1 点 · ${describe(game,{type:'sail',port:'melaka'}).route.cost} 补给</small>`}</span></button>` : `
+        departing ? `<button class="utility primary end-turn" type="button" data-depart="${chooseRoute ? '' : 'melaka'}"${interactive ? '' : ' disabled'}>${icon('sail')}<span>${sailings ? '首航详情' : chooseRoute ? '选择首航 <small>占城 / 马六甲</small>' : `<span class="origin-name">从刘家港</span>启航<small>1 点 · ${describe(game,{type:'sail',port:'melaka'}).route.cost} 补给</small>`}</span></button>` : `
       <button class="utility primary end-turn" type="button"${game.result ? ' data-modal="result"' : ' data-action="end"'}${game.result || interactive ? '' : ' disabled'}>
         ${game.result ? '查看结算' : '结束回合'}${icon('arrow')}
       </button>`}
@@ -341,6 +352,20 @@ function dispatch(kind, title, subtitle, figure, body, mark = '') {
   </section>`;
 }
 
+function royalNotice(game, ship) {
+  const card = currentDispatch(game);
+  if (!card) return '';
+  const port = PORTS[card.port].name;
+  const signed = ship.diplomacy.includes(card.port);
+  const seal = signed ? '本船已缔约' : relation(game,card.port).closing ? '本轮截止' : '应邀有赏';
+  return `<button type="button" class="royal-notice" data-jump-port="${card.port}">
+    ${renderAsset('leader-'+card.signer)}
+    <span><small>${LEADERS[card.signer].name}${card.signer!==card.port ? '联署' : ''} · ${seal}</small>
+    <strong>${port}国书 · ${card.title}</strong>
+    <q>${card.line}</q><b>应邀时${card.text}</b></span>${icon('arrow')}
+  </button>`;
+}
+
 function invitationPanel(game) {
   const ship = myShip(game);
   const phase = INVITATION_ROUNDS.findLastIndex(round => round <= game.round);
@@ -366,7 +391,8 @@ function invitationPanel(game) {
     </article>`;
   }).join('');
   return dispatch('invitations', '列国邀约', `${icon('compass')}第 ${game.round} 轮 · ${next ? '第 ' + next + ' 轮换港' : '持续至终局'}`, 'diplomacy', `
-    <h3>${icon('letter')}各港国书<span>${remaining ? '开放 ' + remaining + ' / ' + invited.length : '本期已结束'}</span></h3>
+    ${royalNotice(game,ship)}
+    <h3>${icon('letter')}${hasDispatches(game) ? '本期邀约' : '各港国书'}<span>${remaining ? '开放 ' + remaining + ' / ' + invited.length : '本期已结束'}</span></h3>
     <div class="invite-cards">${cards}</div>
     ${canHost(game,envoyPort(game)) ? `<p class="invite-note">西洋诸国来朝 · 应${PORTS[envoyPort(game)].name}之邀时，可多付 2 补给，多得 2 声望。</p>` : ''}
     <p class="invite-note">${fixedOrder(game) ? '每港首次有人应邀，该轮结束才收牌。同轮缔约的船都得全额奖励。' : '本阶段各港首位缔约者额外得赏。'}邀约开放时，探索过该港即可免礼。</p>
@@ -417,9 +443,11 @@ function missionPanel(game, opened) {
       <button class="utility primary" type="button" data-letter="open">${icon('letter')}拆开密函</button>`;
   } else if (ship.missionChoices) {
     const canChoose = ourTurn(game) && !mutation;
+    const royal = currentDispatch(game);
     body = `<div class="letter-open">
       ${address}
       <p class="order-note">求购 · ${game.demand.map(id => PORTS[id].name + '收' + GOODS[PORTS[id].gift]).join('、')}</p>
+      ${royal ? `<p class="order-note">${PORTS[royal.port].name}国书 · 应邀时${royal.text}</p>` : ''}
       <p>${canChoose ? '选定一封后启航，另一封弃置。选择不花行动点。' : '轮到本船时选定其中一封，再启航。'}</p>
       <div class="mission-options">${ship.missionChoices.map(id => `
         <article class="scroll-text">
@@ -540,6 +568,7 @@ function audience(game, id, docked) {
   const treatyHint = teaching && game.version >= 8 && !done && ports.size < goal
     ? (ports.has(id) ? '此港已计入全队，重复缔约不增加港数' : `新港 · 缔约后全队 ${ports.size + 1} / ${goal} 港`) : '';
   const relationNote = relationsText(game,id);
+  const card = currentDispatch(game);
   const terms = waived ? '✓ 探索免礼' : `${ready ? '✓ ' : ''}免礼条件 · ${requirement(game, leader)}${upcoming ? game.round < 8 ? '（下轮达成）' : '（本轮未达成）' : ''}`;
   return `<div class="leader-banner">${renderAsset('leader-' + id)}
     <div><small>${leader.title} · ${done ? '本船已缔约' : confirmed.has(id) ? '友港' : relation(game,id).pending ? '本轮新约' : '待通使'}</small>
@@ -547,7 +576,8 @@ function audience(game, id, docked) {
     ${!done && !docked ? `<span>礼品 · ${GOODS[PORTS[id].gift]}</span>` : ''}
     ${done ? '' : `<span>${terms}</span>`}
     ${treatyHint ? `<span class="treaty-hint">${treatyHint}</span>` : ''}
-    ${relationNote ? `<span class="relations">${relationNote}</span>` : ''}</div></div>`;
+    ${relationNote ? `<span class="relations">${relationNote}</span>` : ''}
+    ${card?.port === id && !done ? `<span class="royal-condition">${card.title} · ${card.text}</span>` : ''}</div></div>`;
 }
 
 function directory(game) {
@@ -568,7 +598,7 @@ function directory(game) {
 function portHeader(game, context) {
   const port = PORTS[selected];
   const mood = relation(game, selected);
-  const emblem = mood.invited ? '邀约' : mood.allied ? '友港' : mood.pending ? '新约' : '';
+  const emblem = currentDispatch(game)?.port === selected ? '国书' : mood.invited ? '邀约' : mood.allied ? '友港' : mood.pending ? '新约' : '';
   return `<header class="harbor-view">
     <div class="harbor-model">${renderAsset(selected)}</div>
     <div><small>${icon('anchor')}${context}</small>
@@ -636,6 +666,7 @@ function portPreview(game, travel, interactive) {
         ${renderAsset(id)}<span><strong>驶向${PORTS[id].name}</strong><small>${outbound.enabled ? outbound.detail : outbound.reason}</small></span>
         <span class="action-cost" aria-hidden="true">${icon('arrow')}</span></button>`;
     }).join('');
+    const royal = currentDispatch(game);
     const startHint = hasChampaRoute(game) ? '可先到占城通商，或直达马六甲建官厂。' : '首航前往马六甲。第 8 轮结束前须返回刘家港。';
     const report = player.returned && game.round >= 6 && !player.reported && !game.result;
     return `<div class="port-origin">${renderAsset('junk-' + player.role)}
@@ -643,6 +674,7 @@ function portPreview(game, travel, interactive) {
       <p>${player.returned ? '可结束回合留在刘家港。第 6 轮起可花 1 行动点复命。' : startHint}</p></div></div>
       ${report ? '<button class="utility primary relief" data-modal="court">向永乐帝复命 · 1 行动点</button>' : ''}
       ${!player.returned ? demandPanel(game,player) : ''}
+      ${royal && !player.returned ? `<button class="chapter-option" data-modal="invitations">${icon('letter')}${PORTS[royal.port].name}国书 · ${royal.title}${icon('arrow')}</button>` : ''}
       ${routes ? `<div class="departure-choices">${routes}</div>` : ''}`;
   }
   const returning = selected === DEPARTURE_PORT;
@@ -681,6 +713,7 @@ function portAction(game, type, interactive) {
     detail = relation(game,player.port).invited ? '达成条件或先探索此港' : '尚未满足免礼条件';
   }
   if (type === 'resupply' && info.enabled) detail = `1 金币 · +${Math.min(8-player.supplies,info.amount)} 补给`;
+  if (info.enabled && info.prize) detail += info.prize.supplies === 0 ? ' · 补给已满' : ' · 含国书赏';
   const ready = interactive && info.enabled;
   const variant = type === 'build' && chronicles(game) && game.round <= 2 ? 'granary' :
     ['pact','diplomacy'].includes(type) && canHost(game,player.port) ? 'envoy' : null;
@@ -690,7 +723,7 @@ function portAction(game, type, interactive) {
     ${artwork}<span><strong>${title}</strong><small>${escape(detail)}</small>${warning}</span>
     <span class="action-cost">${icon('flag')}1 点</span>
   </button>${extra ? `<button type="button" class="chapter-option" data-action="${type}" data-variant="${variant}"${ready && extra.enabled ? '' : ' disabled'}>
-    ${icon(variant === 'granary' ? 'hammer' : 'seal')}<span>${variant === 'granary' ? '或建粮仓 · '+extra.detail : extra.enabled ? `或迎使 · −2 补给 · +${extra.amount} 声望${extra.gold ? ' · +'+extra.gold+' 金' : ''}` : extra.reason}${warning}</span></button>` : ''}`;
+    ${icon(variant === 'granary' ? 'hammer' : 'seal')}<span>${variant === 'granary' ? '或建粮仓 · '+extra.detail : extra.enabled ? `或迎使 · −2 补给 · +${extra.amount} 声望${extra.gold ? ' · +'+extra.gold+' 金' : ''}${extra.prize?.supplies ? ' · +'+extra.prize.supplies+' 补给' : ''}${extra.prize ? ' · 含国书赏' : ''}` : extra.reason}${warning}</span></button>` : ''}`;
 }
 
 function marketBoard(game, interactive) {
@@ -981,6 +1014,7 @@ function ruleBook(game) {
       ${link('voyage','查看共同使命')}`],
     ...(!game || chronicles(game) ? [['book','永乐纪事',`
       <p>标准局 · 纪事随原行动结算，只选一种，不另花行动点。情节与奖赏为游戏演绎。</p>
+      ${!game || hasDispatches(game) ? guide('leader-calicut','君主国书 · 应邀时看一行','第 1、3、5 轮各有一港的常规邀约附国书。照常缔约，符合牌面条件就多领赏。同轮各船都可得，轮末随邀约收起。认牌上的港名，马六甲联署也去牌上那一港。临时邀约不附国书。') : ''}
       ${guide('build','第 1–2 轮 · 满剌加建厂','马六甲建厂照常得 2 声望，也可同价建粮仓，改得 1 声望和 2 补给。两者都算建厂。')}
       ${guide('diplomacy','第 5 轮起 · 西洋诸国来朝','响应最后一期西部常规邀约时，可多付 2 补给，迎使同行，多得 2 声望。献礼和免礼均可，同轮同享。临时邀约不适用。换市后的远洋求购首单还会在 2 金币之外多得 2 声望，每船一次。')}
       ${guide('treasure-ship','第 7–8 轮 · 季风突变','每船每回合第一次航行，在天气结算后多耗 1 补给。也可卸下 1 件货抵消这份加耗。卸货没有收入，不算售货，小心保留复命方物。')}
@@ -1184,9 +1218,14 @@ function showLogRound(game, round, syncing = false) {
 
 function paintBoard(game) {
   const chart = document.querySelector('#chart');
-  if (table === undefined) {
-    try { table = createTable(); }
-    catch { table = null; }
+  if (table === undefined && !tableLoading) {
+    tableLoading = true;
+    loadTable().then(({createTable}) => {
+      table = createTable();
+      if (gameNow()) render();
+    }).catch(() => {
+      table = null;
+    });
   }
   if (table) {
     table.mount(chart, game, selected, { top: topDown, overview: fullChart });
@@ -1555,7 +1594,11 @@ function openModal(kind, tab = 'create', code = '') {
     modal.querySelector('[data-chapter]').focus({ preventScroll: true });
   }
   const miniature = modal.querySelector('[data-model-role]');
-  if (miniature) closeMiniature = mountMiniature(miniature, Number(miniature.dataset.modelRole));
+  if (miniature) loadTable().then(({mountMiniature}) => {
+    if (modal.open && miniature.isConnected) {
+      closeMiniature = mountMiniature(miniature, Number(miniature.dataset.modelRole));
+    }
+  }).catch(() => {});
 }
 
 function updateRoom(updated, force = false) {
@@ -1651,7 +1694,7 @@ async function selectMission(mission) {
   if (!game || active(game).id !== ship.id || active(game).mission !== mission) return;
   if (modal.open && showing === 'mission') modal.close();
   selected = DEPARTURE_PORT;
-  portOpen = true;
+  portOpen = !hasChampaRoute(game);
   render();
 }
 

@@ -1,3 +1,4 @@
+import { DISPATCHES } from './dispatches.js';
 import { DEMAND_DECKS, DEMAND_BONUS, INVITATION_REGIONS, invitationValue, LETTER_EVENT, LETTER_REWARD, MISSIONS, MISSION_POINTS, MISSION_GUIDES, STAGES } from './campaign.js';
 import { LEADERS, ROLE_RULES, ROLE_TIPS, award, returnsGold, startingGold, startingSupplies } from './leaders.js';
 import { RECEIPT_GOALS, homewardRoute, EVENTS, GOODS, PORTS, ROLES, DEPARTURE_PORT } from './game.js';
@@ -173,6 +174,17 @@ const chapterCards = `<div class="tabletop chapters">${stories.map(([when,name,a
     <footer><span>${options[0]}</span><b>${options[1]}</b><span>${options[2]}</span></footer>
   </article>`).join('')}</div>`;
 
+const royalCards = Object.values(DISPATCHES).map(c=>{
+  const region = INVITATION_REGIONS.findIndex(ports=>ports.includes(c.port));
+  const author = LEADERS[c.signer].name + (c.signer === c.port ? '' : '联署');
+  return card('royal-card area-'+region, `第 ${[1,3,5][region]} 轮 · ${PORTS[c.port].name}国书`,
+    product(c.port)+product('leader-'+c.signer),c.title,
+    `<small>${author}</small><p>「${c.line}」</p>
+     <strong>应邀 +${invitationValue(c.port)} 声望</strong><p>${c.text}</p>`);
+});
+const royalSheet = index => `<div class="card-grid">${royalCards.slice(index*8,index*8+8).join('')}</div>
+  <p class="board-note">每期三港照常翻牌，仅将当期海域的那张换成同港随机国书。照常落印、侧放、轮末收牌。原邀约奖励已印在国书上，只领一次。联署也认牌顶港名。</p>`;
+
 const directions = [
   ['01','缔约落印','leader-calicut','新印放牌外，轮末推入',
     '每船每港限一次。献礼或免礼后，把一枚本船印放在首领卡下沿外侧。轮末推入卡上对应的印位。印位上已有印才算友港，补给 +1。',
@@ -266,7 +278,7 @@ const roleGuide = `<div class="strategy-sheet">
 </div>`;
 
 kit.innerHTML = [
-  page(1, '航海棋盘', '第十一版 · A4 横向 · 按实际大小打印', printMap + roundTrack + `<p class="board-note">${HISTORY}从刘家港出发，船棋放在对应港口。</p>`),
+  page(1, '航海棋盘', '第十二版 · A4 横向 · 按实际大小打印', printMap + roundTrack + `<p class="board-note">${HISTORY}从刘家港出发，船棋放在对应港口。</p>`),
   page(2, '角色卡与速查卡', '沿外框裁切', `<div class="card-grid">${[...roles, ...references].join('')}</div>`),
   page(3, '季风事件卡', '六张 · 同一纸面单面打印', `<div class="card-grid">${eventCards.join('')}${card('reference', '事件提示', symbol('letter'), '临时邀约',
     '<p>仅标准模式。摆出「来信已用」标记。第 2 轮从海峡、第 3–4 轮从印度洋、第 5–6 轮从西部未展示的牌中抽 1 张，压在事件牌旁。同轮同奖，探索可免礼。轮末将邀约退回牌库，保留标记。</p>')}${card('reference', '事件提示', symbol('wind'), '抽牌',
@@ -276,7 +288,7 @@ kit.innerHTML = [
     <div class="flat-row"><span>平面船棋<br>海图或停泊卡</span>${flatShips}</div><div class="calibration">打印校准 · 两端间距 50 mm</div>`),
   page(6, '五色船印与港口凭证', '每人按角色裁一套 · 左侧待用，右侧已得', shipSets + '<p class="board-note">每套含 8 枚船印、2 枚官厂、复命与请粮各 1 枚、2 枚交货标记、8 条线索和 7 张商票。交货标记放在求购卡对应角色格。已得线索、商票放手边。马六甲不发商票。</p>'),
   page(7, '公库 · 金币与声望', '金色用于交易 · 青色用于计分 · 按面值找换', treasury + '<p class="board-note">金币、声望各 60 枚。可先裁每排左侧 6 枚，按需补裁。分别放在公库两侧，同类筹码可随时等额找换。终局先比总分，同分时保留实有金币比较。</p>'),
-  page(8, '开局与规则', '2–5 人 · 八轮 · 标准局另摆第 21 页提示卡', setup + `<div class="court-note"><strong>永乐朝廷 · 第 10 页</strong>　将皇帝卡放在棋盘旁，新手固定立厂、通使、进呈，前诏未成仍按顺序。标准按牌顶分支。航行和港口行动各花 1 点。返回刘家港后可留港结束回合。全队进度从开局累计，外港指马六甲之外的七个海外港口。到期由末位玩家按皇帝卡批复，摆放御印，发放赏赐。第三诏要求 1/2/2/3 支船各自复命，声望在行动时发放。请粮见官粮卡。</div>` + rules + '<p class="board-note">港口纪事依据上海中国航海博物馆《郑和船队七次下西洋》改写。诏令任务、商品、数值和八轮顺序为游戏设计。</p>'),
+  page(8, '开局与规则', '2–5 人 · 八轮 · 标准局加第 21 页纪事、第 22–23 页国书', setup + `<div class="court-note"><strong>永乐朝廷 · 第 10 页</strong>　将皇帝卡放在棋盘旁，新手固定立厂、通使、进呈，前诏未成仍按顺序。标准按牌顶分支。航行和港口行动各花 1 点。返回刘家港后可留港结束回合。全队进度从开局累计，外港指马六甲之外的七个海外港口。到期由末位玩家按皇帝卡批复，摆放御印，发放赏赐。第三诏要求 1/2/2/3 支船各自复命，声望在行动时发放。请粮见官粮卡。</div>` + rules + '<p class="board-note">港口纪事依据上海中国航海博物馆《郑和船队七次下西洋》改写。诏令任务、商品、数值和八轮顺序为游戏设计。</p>'),
   page(9, '行动与道具卡', '行动时选择相应卡牌 · 沿外框裁切', `<div class="card-grid">${actionCards.join('')}</div>`),
   page(10, '大明永乐 · 皇帝与诏令卡', '新手固定用「立厂满剌加」「通使西洋」「进呈方物」 · 标准看牌顶条件', `<div class="card-grid">${courtCards}</div>`),
   page(11, '列国首领', '每船每港一次 · 献礼或免礼均花 1 行动点 · 全队免礼只看轮初友港', `<div class="card-grid">${leaders}</div>`),
@@ -297,7 +309,9 @@ kit.innerHTML = [
     `<div class="card-grid">${demandCards}</div>`),
   page(19, '随船速查卡', '单面打印 · 每人一条 · 沿实线剪下，沿虚线向后对折粘合 · 行动面朝上', quickCards),
   page(20, '角色制胜秘籍', '全桌共用 · 无需裁切 · 按本局密函与邀约灵活选路', roleGuide),
-  page(21, '永乐纪事 · 仅标准局', '第十一版 · 情节为游戏演绎 · 随原行动结算，不另花行动点 · 无需洗牌', chapterCards)
+  page(21, '永乐纪事 · 仅标准局', '情节为游戏演绎 · 随原行动结算，不另花行动点 · 无需洗牌', chapterCards),
+  ...[0,1].map(i=>page(22+i,'君主国书 · '+(i+1)+'/2 · 仅标准局',
+    '第 1 轮海峡 · 第 3 轮印度洋 · 第 5 轮西部　｜　按港分叠 · 每期只换一张 · 情节为游戏演绎',royalSheet(i)))
 ].join('');
 
 paintIcons(kit);

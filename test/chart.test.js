@@ -15,10 +15,11 @@ test('占城停泊区容纳一至五艘船，船心避开航线和其他船位',
   }
 });
 
-test('两条出港线默认与其他航线同色，只点亮选中的航段，旧存档沿用原航线', () => {
+test('相邻航线默认更亮，点选后着重标出该航段，旧存档沿用原航线', () => {
   const game = {version:8, players:[{port:'liujiagang'}], turn:0};
   const states = selected => tracks.map(route => routeState(game, selected, route));
-  assert.equal(new Set(states(null).map(s => s.color)).size, 1);
+  assert.deepEqual(tracks.filter((_,i) => states(null)[i].near).map(t => t.to), ['melaka','champa']);
+  assert.equal(new Set(states(null).map(s => s.color)).size, 2);
   assert.ok(states(null).every(s => s.visible && !s.lit));
   for (const port of ['champa','melaka']) {
     const chosen = states(port);

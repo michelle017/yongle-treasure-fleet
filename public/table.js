@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { PORTS, DEPARTURE_PORT, hasDeparture } from './game.js';
-import { WIDTH, DEPTH, chartSurface, mooring, sailColors, sites, tracks, voyagePath, routeState } from './sea-chart.js';
+import { WIDTH, DEPTH, routeState, sailColors } from './chart-layout.js';
+import { chartSurface, mooring, sites, tracks, voyagePath } from './sea-chart.js';
 import { animatePortAction, PORT_MOTION_ASSETS } from './port-motion.js';
 
 const ORIGIN = new THREE.Vector3(0, .26, 0);
@@ -151,10 +152,11 @@ export function createTable() {
   selectedRing.rotation.x=-Math.PI/2;
   selectedRing.castShadow=false;
 
-  const names=[...Object.keys(sites),...sailColors.flatMap((_,i)=>['role-'+i, 'junk-'+i])];
-  let templates;
+  const templates={};
+  const requestedRoles=new Set();
   let assetState='loading';
   let motionModels;
+  let motionLoading=false;
   let motionUnavailable=false;
   const vessels=new Map();
   const workSite=new THREE.Group();
@@ -162,30 +164,54 @@ export function createTable() {
   workSite.position.copy(workAnchor);
   board.add(workSite);
   let shownLevel=-1;
-  Promise.all(names.map(loadAsset)).then((models)=>{
-    templates=Object.fromEntries(names.map((name,i)=>[name,models[i]]));
-    for (const [id,{group}] of Object.entries(landmarks)) {
-      const building=templates[id].clone();
-      building.scale.setScalar(id===DEPARTURE_PORT ? 1.10 : .92);
-      group.add(building);
+  let sceneryLoading=false;
+
+  function schedule() {
+    if (!frame) frame=requestAnimationFrame(draw);
+  }
+
+  function loadPieces(snapshot) {
+    for (const {role} of snapshot.players) {
+      if (requestedRoles.has(role)) continue;
+      requestedRoles.add(role);
+      Promise.all([loadAsset('junk-'+role),loadAsset('role-'+role)]).then(([ship,pawn])=>{
+        templates['junk-'+role]=ship;
+        templates['role-'+role]=pawn;
+        if (game) syncVessels(game);
+        schedule();
+      }).catch(()=>{ requestedRoles.delete(role); });
     }
-    assetState='ready';
-    if (game) syncVessels(game);
-    if (stage) stage.dataset.assets=assetState;
-    if (!frame) frame=requestAnimationFrame(draw);
-  }).catch(()=>{
-    assetState='unavailable';
-    if (stage) stage.dataset.assets=assetState;
-  });
-  Promise.all(PORT_MOTION_ASSETS.map(loadAsset)).then((models)=>{
-    motionModels=Object.fromEntries(PORT_MOTION_ASSETS.map((name,index)=>[name,models[index]]));
-    if (stage) stage.dataset.effects='ready';
-    if (!frame) frame=requestAnimationFrame(draw);
-  }).catch(()=>{
-    motionUnavailable=true;
-    pendingMotions.length=0;
-    if (stage) stage.dataset.effects='unavailable';
-  });
+    if (sceneryLoading) return;
+    sceneryLoading=true;
+    const priority=Object.keys(landmarks).filter(id=>[DEPARTURE_PORT,'champa','melaka'].includes(id) ||
+      snapshot.players.some(player=>player.port===id));
+    const loadLandmark=async id=>{
+      const building=(await loadAsset(id)).clone();
+      building.scale.setScalar(id===DEPARTURE_PORT ? 1.10 : .92);
+      landmarks[id].group.add(building);
+      schedule();
+    };
+    const loadGroup=ids=>Promise.allSettled(ids.map(loadLandmark));
+    loadGroup(priority).then(first=>loadGroup(Object.keys(landmarks).filter(id=>!priority.includes(id)))
+      .then(rest=>{
+        assetState=[...first,...rest].every(result=>result.status==='fulfilled') ? 'ready' : 'unavailable';
+        if (stage) stage.dataset.assets=assetState;
+      }));
+  }
+
+  function loadEffects() {
+    if (motionLoading) return;
+    motionLoading=true;
+    Promise.all(PORT_MOTION_ASSETS.map(loadAsset)).then((models)=>{
+      motionModels=Object.fromEntries(PORT_MOTION_ASSETS.map((name,index)=>[name,models[index]]));
+      if (stage) stage.dataset.effects='ready';
+      schedule();
+    }).catch(()=>{
+      motionUnavailable=true;
+      pendingMotions.length=0;
+      if (stage) stage.dataset.effects='unavailable';
+    });
+  }
 
   let stage;
   let game;
@@ -198,7 +224,7 @@ export function createTable() {
   let width=0,height=0;
   let topDown=false,angle=0,frame=0;
   let yaw=0,desiredYaw=0,dragging=null;
-  const initialZoom=()=>width/height>=1.25 ? 1.21 : 1;
+  const initialZoom=()=>1;
   let magnification=1;
   let overview=false;
   let cameraPort;
@@ -228,17 +254,18 @@ export function createTable() {
       const landing=mooring(member.port,sharing.indexOf(member.id),sharing.length);
       const pawnLanding=pawnSpot(member.port,sharing.indexOf(member.id),sharing.length);
       const current=member.id===snapshot.players[snapshot.turn].id && !snapshot.result;
-      const size=member.port==='champa' && sharing.length>1 ? .28 : sharing.length>2 ? .37 : .42;
+      const size=member.port===DEPARTURE_PORT && sharing.length>1 ? (sharing.length===5 ? .265 : .32) : member.port==='champa' && sharing.length>1 ? .28 : sharing.length>2 ? .37 : .42;
       const pawnSize=current ? .48 : .41;
+      const shipTemplate=templates['junk-'+member.role];
       let vessel=vessels.get(member.id);
-      if (vessel && (member.role!==vessel.role || (templates && !vessel.ready))) {
+      if (vessel && (member.role!==vessel.role || (shipTemplate && !vessel.ready))) {
         removeVessel(vessel);
         vessel=null;
       }
       if (!vessel) {
         const model=new THREE.Group();
-        if (templates) {
-          model.add(templates['junk-'+member.role].clone());
+        if (shipTemplate) {
+          model.add(shipTemplate.clone());
         } else {
           makeMesh(model,new THREE.CylinderGeometry(.38,.44,.16,12),matte(sailColors[member.role]),0,.08,0);
         }
@@ -248,7 +275,7 @@ export function createTable() {
         model.position.copy(landing);
         model.scale.setScalar(size);
         const pawn=new THREE.Group();
-        if (templates) pawn.add(templates['role-'+member.role].clone());
+        if (shipTemplate) pawn.add(templates['role-'+member.role].clone());
         pawn.position.copy(pawnLanding);
         pawn.scale.setScalar(pawnSize);
         pawn.userData.playerId=member.id;
@@ -258,7 +285,7 @@ export function createTable() {
         highlight.rotation.x=-Math.PI/2;
         highlight.position.set(pawnLanding.x,pawnLanding.y+.016,pawnLanding.z);
         scene.add(model,ripples,pawn,highlight);
-        vessel={model,wake:ripples,pawn,highlight,port:member.port,landing,pawnLanding,role:member.role,scale:size,ready:!!templates};
+        vessel={model,wake:ripples,pawn,highlight,port:member.port,landing,pawnLanding,role:member.role,scale:size,ready:!!shipTemplate};
         vessels.set(member.id,vessel);
       } else if (vessel.port!==member.port) {
         vessel.path=voyagePath(vessel.port,member.port,vessel.model.position,landing);
@@ -271,7 +298,7 @@ export function createTable() {
       vessel.pawnSize=pawnSize;
       vessel.current=current;
     }
-    if (stage) stage.dataset.pawns=templates ? String(vessels.size) : '0';
+    if (stage) stage.dataset.pawns=String([...vessels.values()].filter(vessel=>vessel.ready).length);
   }
 
   function removeVessel({ model,wake,pawn,highlight }) {
@@ -332,7 +359,13 @@ export function createTable() {
   }
 
   function drawAction(now) {
-    if (!playing && pendingMotions.length && templates && motionModels) {
+    if (!playing && pendingMotions.length && motionModels) {
+      const nextVessel=vessels.get(pendingMotions[0].playerId);
+      if (nextVessel && !nextVessel.ready) {
+        // The action is already applied. Skip the vignette if the model is still loading.
+        pendingMotions.shift();
+        return false;
+      }
       const event=pendingMotions.shift();
       const vessel=vessels.get(event.playerId);
       if (vessel) {
@@ -364,9 +397,9 @@ export function createTable() {
   function layout() {
     const aspect=width/height;
     const vertical=overview && aspect<.88;
-    if (vertical) return {vertical, halfWidth:9.25+angle*2.7, halfHeight:19.4};
-    const halfHeight=overview ? 9.25+angle*2.7 : Math.min(9.25+angle*2.7,Math.max(8.7,16/aspect));
-    const halfWidth=overview ? 16 : Math.min(16,halfHeight*aspect);
+    if (vertical) return {vertical, halfWidth:7.95+angle*2.4, halfHeight:18.6};
+    const halfHeight=(aspect>=1.25 ? 8.15 : aspect<.7 && cameraPort===DEPARTURE_PORT ? 8.46 : 9.7)*(1+.29*angle);
+    const halfWidth=overview || aspect>=1.25 ? 14.95 : Math.min(14.95,Math.max(4.7,halfHeight*aspect));
     return {vertical, halfWidth, halfHeight};
   }
 
@@ -414,7 +447,9 @@ export function createTable() {
         y=court.bottom+20;
       }
       if (controls && y<controls.bottom+18 && x+right>controls.left) {
-        y=controls.bottom+18;
+        // A label above the home palace can tuck beside the controls.
+        if (id===DEPARTURE_PORT && width>=1000 && x-controls.left<14) x=controls.left-right-7;
+        else y=controls.bottom+18;
       }
       for (const previous of placed) {
         if (x+right>previous.left && x-half<previous.right && Math.abs(previous.y-y)<36) {
@@ -451,18 +486,23 @@ export function createTable() {
       const local=sites[cameraPort].socket;
       const halfWidth=layout().halfWidth/magnification;
       const follow=Math.max(0,WIDTH*.5-halfWidth);
+      const full=width/height>=1.25;
       const offset=cameraPort===DEPARTURE_PORT ? -2.9 : 0;
-      targetCenter.x+=THREE.MathUtils.clamp(local.x+offset,-follow,follow);
-      const baseFocus=cameraPort===DEPARTURE_PORT ? -9 : -4;
+      const followX=THREE.MathUtils.clamp(local.x+offset,-follow,follow);
+      targetCenter.x+=full ? THREE.MathUtils.lerp(.59,followX,THREE.MathUtils.smoothstep(magnification,1,1.45)) : followX;
+      const baseFocus=cameraPort===DEPARTURE_PORT ? -11 : -3;
       const focus=THREE.MathUtils.lerp(baseFocus,local.z,THREE.MathUtils.smoothstep(magnification,1.21,1.85));
-      targetCenter.z+=focus*(1-1/magnification);
+      targetCenter.z+=focus*(1-1/magnification)+(full ? -1.16 : cameraPort===DEPARTURE_PORT ? -1.75 : -.32)/magnification;
     }
     const {halfWidth,halfHeight,vertical}=layout();
     const limitX=overview ? 0 : Math.max(0,WIDTH/2-halfWidth/magnification);
     const limitZ=overview ? 0 : Math.max(0,DEPTH/2-halfHeight/(.775+.225*angle)/magnification);
     targetCenter.x=THREE.MathUtils.clamp(targetCenter.x,-limitX,limitX);
     targetCenter.z=THREE.MathUtils.clamp(targetCenter.z,-limitZ,limitZ);
-    if (vertical) targetCenter.x=.45;
+    if (overview) {
+      targetCenter.x=vertical ? .45 : .59;
+      targetCenter.z=vertical ? -.56 : -1.16;
+    }
     if (cameraCenter.distanceToSquared(targetCenter)>.00004) {
       cameraCenter.lerp(targetCenter,reducedMotion.matches || resizing ? 1 : .21);
       dirty=true;
@@ -488,7 +528,7 @@ export function createTable() {
       model.position.y+=.005+sway*.024;
       model.rotation.x=sway*.037;
       model.scale.lerp(scale.setScalar(progress<1 ? .64 : size),reducedMotion.matches ? 1 : .17);
-      pawn.visible=!!templates && playing?.event.playerId!==id;
+      pawn.visible=pawn.children.length>0 && playing?.event.playerId!==id;
       if (progress<1) {
         pawn.position.set(model.position.x-.24*Math.cos(model.rotation.y), model.position.y+.38,
           model.position.z+.24*Math.sin(model.rotation.y));
@@ -504,7 +544,7 @@ export function createTable() {
       highlight.material.opacity=.70+sway*.16;
     }
     renderer.render(scene,camera);
-    if (!reducedMotion.matches || playing || (pendingMotions.length && templates && motionModels)
+    if (!reducedMotion.matches || playing || (pendingMotions.length && motionModels)
       || angle!==target || yaw!==desiredYaw) frame=requestAnimationFrame(draw);
   }
 
@@ -594,7 +634,9 @@ export function createTable() {
       if (fit) desiredYaw=0;
       labels=[...stage.querySelectorAll('[data-port]')].map((button)=>({id:button.dataset.port,button}));
       motionCaption=stage.querySelector('.motion-caption');
+      loadPieces(snapshot);
       collectMotions(snapshot);
+      if (pendingMotions.length || snapshot.players.some(player=>player.port!==DEPARTURE_PORT || player.builds)) loadEffects();
       announceMotion();
       project();
       const harbor=sites[selected].socket;
@@ -602,17 +644,20 @@ export function createTable() {
       const start=landmarks[DEPARTURE_PORT];
       start.group.visible=start.node.visible=hasDeparture(snapshot);
       for (const route of paths) {
-        const {visible,lit,color}=routeState(snapshot,selected,route);
+        const {visible,lit,color,near}=routeState(snapshot,selected,route);
         route.line.visible=visible;
-        route.paint.color.set(color);
+        const bright=overview || near;
+        route.paint.color.set(overview && !lit ? '#fbe3ac' : color);
+        route.paint.transparent=!bright;
+        route.paint.opacity=bright ? 1 : .66;
         route.paint.emissive.set(color);
-        route.paint.emissiveIntensity=lit ? .64 : .19;
+        route.paint.emissiveIntensity=lit ? .64 : bright ? .23 : .01;
       }
       syncVessels(snapshot);
       if (!frame) frame=requestAnimationFrame(draw);
     },
     inMotion() {
-      return Boolean(playing || (templates && motionModels && pendingMotions.length));
+      return Boolean(playing || (motionModels && pendingMotions.length));
     },
     reset() {
       seenMotion=undefined;

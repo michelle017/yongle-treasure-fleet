@@ -1,6 +1,6 @@
 // Replay each deal with unchanged seats, letters, markets, weather and invitations.
 import assert from 'node:assert/strict';
-import { active, applyAction, createGame, CURRENT_VERSION, describe, returnPlan } from '../public/game.js';
+import { active, applyAction, createGame, describe, returnPlan } from '../public/game.js';
 import { computerAction, decisionSeat } from '../public/opponent.js';
 
 const seeds = process.argv.slice(2).map(Number);
@@ -12,7 +12,7 @@ for (let seed of seeds.length ? seeds : [1]) {
     const members = Array.from({length:n},(_,id)=>({id:String(id),name:'船'+id}));
     for (let i=0;i<100;i++) {
       const start = createGame(members,random,10,'standard');
-      for (const version of [10,CURRENT_VERSION]) {
+      for (const version of [10,11]) {
         const row = rows[n+' v'+version] ??= {games:0,ok:0,ties:0,ships:0,home:0,reports:0,lastReport:0,
           lastHome:0,early:0,earlyReport:0,west:0,far:0,grain:0,welcome:0,light:0,relief:0,thin:0,westWins:0,eligibleWest:0,eligibleNear:0,missing:{},
           roles:Array.from({length:5},()=>[0,0])};

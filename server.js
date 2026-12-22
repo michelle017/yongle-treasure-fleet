@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { createReadStream, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { pipeline } from 'node:stream';
+import { createGzip } from 'node:zlib';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serveMcp } from './mcp.js';
@@ -13,10 +15,10 @@ const THREE_ADDONS = fileURLToPath(new URL('./node_modules/three/examples/jsm/',
 const KIT = fileURLToPath(new URL('./output/pdf/yongle-treasure-fleet-print-kit.pdf', import.meta.url));
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', pdf: 'application/pdf', webp: 'image/webp', glb: 'model/gltf-binary' };
-const WEB_FILES = new Set(['index.html', 'styles.css', 'app.js', 'opponent.js', 'room-api.js', 'bulletins.js', 'art.js', 'game.js', 'campaign.js', 'exchange.js', 'leaders.js', 'court.js', 'table.js', 'sea-chart.js', 'port-motion.js', 'print.html', 'print.css', 'print.js']);
+const WEB_FILES = new Set(['index.html', 'styles.css', 'app.js', 'opponent.js', 'room-api.js', 'bulletins.js', 'art.js', 'game.js', 'campaign.js', 'dispatches.js', 'exchange.js', 'leaders.js', 'court.js', 'table.js', 'chart-layout.js', 'sea-chart.js', 'port-motion.js', 'print.html', 'print.css', 'print.js']);
 const THREE_FILES = new Set(['three.module.js', 'three.core.js']);
 const THREE_ADDON_FILES = new Set(['loaders/GLTFLoader.js', 'utils/BufferGeometryUtils.js', 'utils/SkeletonUtils.js']);
-const CHART_FILES = new Set(['sea-chart.webp', 'command-plaques.webp',
+const CHART_FILES = new Set(['sea-chart.webp', 'sea-chart-cover.webp', 'command-plaques.webp',
   ...Object.keys(PORTS).flatMap(port => [port + '.glb', port + '.webp'])]);
 const STUDIO_PRODUCTS = /^(?:junk-[0-4]|leader-(?:melaka|champa|sumatra|ceylon|calicut|hormuz|adan|mogadishu)|emperor|role-[0-4]|treasure-ship|malacca|east-port|west-port|buy|sell|resupply|diplomacy|explore|build|treaty|stamp|mallet|timber|workshop)\.(?:webp|glb)$/;
 const ROOM_CODE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -65,7 +67,7 @@ function snapshot(room, viewer) {
   const { code, revision, hostId, members, game } = room;
   let publicGame = null;
   if (game) {
-    const { events, invitationSchedule, pendingLetterPort, nextDemand, players, ...visible } = game;
+    const { events, invitationSchedule, dispatchSchedule, pendingLetterPort, nextDemand, players, ...visible } = game;
     publicGame = {
       ...visible,
       players: players.map(({ mission, missionChoices, ...player }) => ({
@@ -268,15 +270,31 @@ export function createApp({ dataDir = resolve(process.env.DATA_DIR ?? '.room-dat
       else if (filename.startsWith('vendor/addons/') && THREE_ADDON_FILES.has(filename.slice(14))) path = join(THREE_ADDONS, filename.slice(14));
       else if (filename.startsWith('assets/') && (CHART_FILES.has(filename.slice(7)) || STUDIO_PRODUCTS.test(filename.slice(7)))) path = join(PUBLIC, filename);
       if (!path) throw new HttpError(404, '页面不存在');
-      const { size } = statSync(path);
-      res.writeHead(200, { 'Content-Type': TYPES[filename.split('.').pop()], 'Content-Length': size, 'Cache-Control': 'no-cache' });
-      if (req.method === 'HEAD') res.end();
-      else {
-        const file = createReadStream(path);
-        file.on('error', () => res.destroy());
-        res.on('close', () => file.destroy());
-        file.pipe(res);
+      const { size, mtimeMs } = statSync(path);
+      const extension = filename.split('.').pop();
+      const compressible = ['html', 'css', 'js', 'glb'].includes(extension);
+      const gzip = compressible && req.headers['accept-encoding']?.split(',').some((entry) => {
+        const [encoding, quality] = entry.trim().split(';');
+        return encoding.toLowerCase() === 'gzip' && (!quality || !/^\s*q\s*=\s*0(?:\.0*)?\s*$/.test(quality));
+      });
+      const etag = `W/"${size.toString(16)}-${mtimeMs.toString(16)}"`;
+      const headers = {
+        'Content-Type': TYPES[extension],
+        'Cache-Control': filename.startsWith('assets/') ? 'public, max-age=3600' : 'no-cache',
+        ETag: etag,
+        ...(compressible && { Vary: 'Accept-Encoding' }),
+        ...(gzip ? { 'Content-Encoding': 'gzip' } : { 'Content-Length': size })
+      };
+      if (req.headers['if-none-match']?.split(/,\s*/).some(value => value === '*' || value === etag)) {
+        delete headers['Content-Length'];
+        res.writeHead(304, headers);
+        return res.end();
       }
+      res.writeHead(200, headers);
+      if (req.method === 'HEAD') return res.end();
+      const file = createReadStream(path);
+      if (gzip) pipeline(file, createGzip({ level: 4 }), res, () => {});
+      else pipeline(file, res, () => {});
     } catch (error) {
       const status = error.status ?? (error.code === 'ERR_INVALID_URL' ? 400 : error.code === 'ENOENT' ? 404 : 500);
       if (status === 500) console.error(error);

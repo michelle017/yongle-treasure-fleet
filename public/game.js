@@ -1,3 +1,4 @@
+import { currentDispatch, dealDispatches, dispatchPrize } from './dispatches.js';
 import { campaign, fixedOrder, dealDemand, DEMAND_BONUS, DEPARTURE_PORT, hasDeparture, hasChampaRoute, hasReturned, homePort, INVITATION_ROUNDS, LETTER_EVENT, LETTER_REWARD, drawLetterPort, invitationValue, makeCampaign, MISSION_POINTS, missionDone, relation } from './campaign.js';
 import { EXCHANGE_REPLIES, exchangeCost, propose, reply } from './exchange.js';
 import { LEADERS, WEST, portGoal, allies, requirement, council, dealRoles, award, returnsGold, startingGold, startingSupplies, reportGoal } from './leaders.js';
@@ -55,7 +56,7 @@ export function currentEvent(game) {
   } : event;
 }
 
-export const CURRENT_VERSION = 11;
+export const CURRENT_VERSION = 12;
 export const chronicles = game => game?.version >= 11 && game.mode === 'standard';
 export const farOrder = game => chronicles(game) && game.round >= 5 ? game.demand?.[1] : null;
 export const envoyPort = game => chronicles(game) && game.round >= 5 ? game.invited[2] : null;
@@ -84,7 +85,7 @@ export function createGame(members, random = Math.random, version = CURRENT_VERS
   const roles = version >= 3 ? dealRoles(random) : [0,1,2,3,4];
   const events = Array.from({ length: 7 }, () => Math.floor(random() * EVENTS.length));
   const expansion = version >= 4 ? makeCampaign(random, version, beginner) : null;
-  return {
+  const game = {
     ...(expansion && {
       relations: {}, invitationSchedule: expansion.schedule, invited: expansion.schedule[0],
       claimedInvitations: [], offer: null, offerMade: false, promises: []
@@ -108,6 +109,17 @@ export function createGame(members, random = Math.random, version = CURRENT_VERS
     log: [{ title: '大明永乐 · 郑和使团集结', detail: beginner ? `每船已领一封基础密函。第 2 轮末前，全队在马六甲缔约并建厂 ${members.length} 次。` : version >= 8 ? '在刘家港私选密函，首航去占城或马六甲。第二轮末批复建厂诏令。' : version >= 5 ? '使团在中国太仓刘家港整备。奉诏启航，前往马六甲建设官厂。' : '永乐帝颁诏「立厂满剌加」' + EDICTS.base.task, round: 1, kind: 'sail' }],
     result: null
   };
+  if (version >= 12 && !beginner) {
+    Object.assign(game,dealDispatches(expansion.schedule,random));
+    announceDispatch(game);
+  }
+  return game;
+}
+
+function announceDispatch(game) {
+  const card = currentDispatch(game);
+  if (card) appendLog(game, PORTS[card.port].name+'国书 · '+card.title,
+    LEADERS[card.signer].name+'「'+card.line+'」应邀时'+card.text,'seal');
 }
 
 export const active = (game) => game.players[game.turn];
@@ -330,15 +342,16 @@ export function describe(game, action) {
       const mood = relation(game, player.port);
       const invitation = mood.invited ? invitationValue(player.port, game) : 0;
       const fatigue = campaign(game) ? Number(mood.busy) + Number(player.diplomacy.length >= 3) : 0;
-      const amount = Math.max(0, base - fatigue) + Number(interpreter && !(game.version >= 9))
+      const prize = dispatchPrize(game,player,action);
+      const amount = (prize?.fame || 0) + Math.max(0, base - fatigue) + Number(interpreter && !(game.version >= 9))
         + Number(game.event === LETTER_EVENT && !game.letterInvitation) + invitation + (host ? 2 : 0);
-      const gold = Number(council(game) && returnsGold(player.port)) + (interpreter && game.version >= 9 ? 2 : 0);
+      const gold = (prize?.gold || 0) + Number(council(game) && returnsGold(player.port)) + (interpreter && game.version >= 9 ? 2 : 0);
       const waived = mood.invited && player.discoveries.includes(player.port);
       const unmet = pact ? !waived && !leader.accepts(player, allies(game))
         && (requirement(game, leader) + (mood.invited ? '，或探索此港后回访' : '')) : !player.cargo[port.gift] && '缺少指定礼品';
       return {
-        gold, invitation, lastTribute: !pact && spendsLastTribute(game, player, port.gift),
-        ...allowed(pact ? leader.offer : '外交', `${host ? '迎使 −2 补给 · ' : ''}${pact ? '免礼' : '交付' + GOODS[port.gift]} · +${amount} 声望${gold ? ` · +${gold} 金币` : ''}`,
+        ...(prize && {prize}), gold, invitation, lastTribute: !pact && spendsLastTribute(game, player, port.gift),
+        ...allowed(pact ? leader.offer : '外交', `${host ? '迎使 −2 补给 · ' : ''}${pact ? '免礼' : '交付' + GOODS[port.gift]} · +${amount} 声望${gold ? ` · +${gold} 金币` : ''}${prize?.supplies ? ` · +${prize.supplies} 补给` : ''}`,
           player.diplomacy.includes(player.port) ? '你已在此外交' : unmet),
         amount
       };
@@ -438,6 +451,10 @@ function nextTurn(game) {
       game.invited = game.invitationSchedule[phase];
       game.claimedInvitations = [];
       appendLog(game, '列国发出新邀约', game.invited.map(id => PORTS[id].name).join('、'), 'seal');
+      if (game.dispatchSchedule) {
+        game.dispatchId = game.dispatchSchedule[phase];
+        announceDispatch(game);
+      }
     }
     const story = chapter(game);
     if (story && [5,7].includes(game.round)) appendLog(game,story.name,story.text,'book');
@@ -531,10 +548,12 @@ export function applyAction(state, playerId, action) {
         if (info.invitation && !fixedOrder(game)) game.claimedInvitations.push(player.port);
       }
       player.gold += info.gold;
+      if (info.prize?.supplies) player.supplies += info.prize.supplies;
       player.fame += info.amount;
       detail = council(game)
         ? `与${LEADERS[player.port].name}缔约，${action.type === 'pact' ? '免礼' : '交付' + GOODS[port.gift]}，声望 +${info.amount}${info.gold ? `，金币 +${info.gold}` : ''}。`
         : `在${port.name}交付${GOODS[port.gift]}，获得外交印章和 ${info.amount} 声望。`;
+      if (info.prize) detail += info.prize.text+'。';
       if (action.variant === 'envoy') detail += '西洋诸国来朝，迎使同行耗 2 补给，含 2 声望。';
       if (fixedOrder(game) && info.invitation) detail += `含邀约 +${info.invitation}，本轮其他船仍可应邀。`;
       break;
